@@ -19,13 +19,16 @@ class MainActivity : ComponentActivity() {
     // configuration changes instead of building new ones in every onCreate.
     private val entryViewModel: EntryListViewModel by viewModels {
         viewModelFactory {
-            initializer { EntryListViewModel((application as KimchiiApp).repository) }
+            initializer {
+                val graph = (application as KimchiiApp).graph
+                EntryListViewModel(graph.repository, graph.sync)
+            }
         }
     }
 
     private val authViewModel: AuthViewModel by viewModels {
         viewModelFactory {
-            initializer { AuthViewModel((application as KimchiiApp).authService) }
+            initializer { AuthViewModel((application as KimchiiApp).graph.authService) }
         }
     }
 

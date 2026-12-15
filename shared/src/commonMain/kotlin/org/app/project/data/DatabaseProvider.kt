@@ -4,8 +4,10 @@ import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.SupervisorJob
 
 // v2 only adds the sync_state table, so existing entries are kept on upgrade.
 private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -26,23 +28,30 @@ fun createDatabase(builderFactory: DatabaseBuilderFactory): AppDatabase {
         .build()
 }
 
-fun createEntryRepository(builderFactory: DatabaseBuilderFactory): EntryRepository {
-    val database = createDatabase(builderFactory)
-    return EntryRepositoryImpl(database.entryDao())
-}
-
 class AppGraph(
     val repository: EntryRepository,
     val authService: AuthService,
-    val syncService: SyncService
+    val sync: SyncCoordinator
 )
 
+/** Builds everything once, off a single database. Both platforms call this at startup. */
 fun createAppGraph(builderFactory: DatabaseBuilderFactory): AppGraph {
     val database = createDatabase(builderFactory)
     val dao = database.entryDao()
+    val authService = AuthService()
+    val syncService = SyncService(dao, SpaceService())
+    // Not tied to any screen: a sync started on Home must finish even if Home closes.
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     return AppGraph(
         repository = EntryRepositoryImpl(dao),
-        authService = AuthService(),
-        syncService = SyncService(dao, SpaceService())
+        authService = authService,
+        sync = SyncCoordinator(scope = appScope, authState = authService.authState) {
+            // Nothing to sync with until someone is signed in.
+            if (authService.currentUserId() != null) {
+                val displayName = authService.currentEmail()?.substringBefore('@') ?: "Me"
+                syncService.sync(displayName)
+            }
+        }
     )
 }

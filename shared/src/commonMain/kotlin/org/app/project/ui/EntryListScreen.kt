@@ -16,11 +16,13 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,8 +36,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.app.project.data.SyncStatus
 import org.app.project.model.Entry
 import org.app.project.model.EntryType
 import org.app.project.presentation.EntryListViewModel
@@ -52,6 +56,7 @@ fun EntryListScreen(
     onEntryClick: (String) -> Unit
 ) {
     val entries by viewModel.entries.collectAsState()
+    val syncStatus by viewModel.syncStatus.collectAsState()
     var showAddForm by remember { mutableStateOf(false) }
 
     if (showAddForm) {
@@ -95,6 +100,12 @@ fun EntryListScreen(
                     )
                 }
 
+                // Only shown when the last sync failed; it goes away once a sync succeeds.
+                (syncStatus as? SyncStatus.Failed)?.let { failed ->
+                    Spacer(Modifier.height(12.dp))
+                    SyncErrorBanner(reason = failed.reason, onRetry = { viewModel.retrySync() })
+                }
+
                 Spacer(Modifier.height(14.dp))
 
                 OutlinedTextField(
@@ -128,6 +139,40 @@ fun EntryListScreen(
             ) {
                 Text("+ Log")
             }
+        }
+    }
+}
+
+private val ErrorRed = Color(0xFFA32D2D)
+
+@Composable
+private fun SyncErrorBanner(reason: String, onRetry: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(2.dp, ErrorRed, RoundedCornerShape(4.dp))
+            .background(Color.White, RoundedCornerShape(4.dp))
+            .padding(start = 12.dp, top = 8.dp, end = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                "Couldn't sync. Your memories are safe on this phone.",
+                fontSize = 13.sp,
+                color = ErrorRed
+            )
+            // The short reason from the server or network, to help work out what went wrong.
+            Text(
+                reason,
+                fontSize = 11.sp,
+                color = InkSoft,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        OutlinedButton(onClick = onRetry, shape = RoundedCornerShape(4.dp)) {
+            Text("Retry", color = Ink)
         }
     }
 }

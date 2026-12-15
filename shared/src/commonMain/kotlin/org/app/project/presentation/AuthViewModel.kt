@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.app.project.data.AuthService
 import org.app.project.data.AuthState
-import org.app.project.data.toAuthMessage
+import org.app.project.data.toUserMessage
 
 class AuthViewModel(
     private val auth: AuthService
@@ -60,7 +60,7 @@ class AuthViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _error.value = e.toAuthMessage()
+                _error.value = e.toUserMessage()
             } finally {
                 _busy.value = false
             }

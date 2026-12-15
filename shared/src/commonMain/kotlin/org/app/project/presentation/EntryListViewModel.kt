@@ -14,12 +14,20 @@ import org.app.project.data.CityChoices
 import org.app.project.data.Country
 import org.app.project.data.EntryRepository
 import org.app.project.data.PlaceCatalog
+import org.app.project.data.SyncCoordinator
+import org.app.project.data.SyncStatus
 import org.app.project.model.Entry
 
 class EntryListViewModel(
     private val repository: EntryRepository,
+    private val sync: SyncCoordinator,
     private val places: PlaceCatalog = PlaceCatalog()
 ) : ViewModel() {
+
+    /** Idle, syncing, or failed with a reason. Home shows a banner when it fails. */
+    val syncStatus: StateFlow<SyncStatus> = sync.status
+
+    fun retrySync() = sync.requestSync()
 
     /** Every country the add form can pick from. */
     suspend fun countries(): List<Country> = places.countries()
@@ -53,12 +61,14 @@ class EntryListViewModel(
     fun addEntry(entry: Entry) {
         viewModelScope.launch {
             repository.add(entry)
+            sync.requestSync()
         }
     }
 
     fun deleteEntry(id: String) {
         viewModelScope.launch {
             repository.softDelete(id)
+            sync.requestSync()
         }
     }
 
@@ -67,6 +77,7 @@ class EntryListViewModel(
     fun updateEntry(entry: Entry) {
         viewModelScope.launch {
             repository.update(entry)
+            sync.requestSync()
         }
     }
 }

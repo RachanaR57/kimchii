@@ -52,7 +52,7 @@ class AuthService {
 }
 
 /** A short message that is safe to show in the UI (the raw ones include URLs and headers). */
-fun Throwable.toAuthMessage(): String = when (this) {
+fun Throwable.toUserMessage(): String = when (this) {
     is AuthRestException -> errorDescription
     is RestException -> description ?: error
     is HttpRequestException -> "Can't reach the server. Check your connection and try again."
