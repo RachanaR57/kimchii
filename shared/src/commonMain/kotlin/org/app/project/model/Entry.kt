@@ -4,6 +4,7 @@ import kotlin.uuid.Uuid
 
 data class Entry(
     val id: String = Uuid.random().toString(),
+    val groupId: String,
 
     val type: EntryType,
     val city: String,

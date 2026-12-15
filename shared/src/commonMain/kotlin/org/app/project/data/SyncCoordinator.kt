@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** What the last sync is doing, so the UI can show it. */
 sealed interface SyncStatus {
@@ -38,15 +40,23 @@ class SyncCoordinator(
     // become one follow-up sync, not ten, and two syncs never run at the same time.
     private val requests = Channel<Unit>(Channel.CONFLATED)
 
+    // Held while a sync runs, and while logout clears the phone, so the two can't overlap.
+    private val mutex = Mutex()
+
     init {
         // The single worker: takes one request at a time and runs a sync for it.
         scope.launch {
-            for (request in requests) syncOnce()
+            for (request in requests) syncNow()
         }
         // Sync as soon as the user is signed in.
         scope.launch {
             authState.distinctUntilChanged().collect { state ->
-                if (state == AuthState.SignedIn) requestSync()
+                when (state) {
+                    AuthState.SignedIn -> requestSync()
+                    // Don't show the last user's sync error to the next one.
+                    AuthState.SignedOut -> _status.value = SyncStatus.Idle
+                    AuthState.Loading -> Unit
+                }
             }
         }
     }
@@ -56,7 +66,11 @@ class SyncCoordinator(
         requests.trySend(Unit)
     }
 
-    private suspend fun syncOnce() {
+    /** Runs [block] with syncing held back until it finishes. */
+    suspend fun <T> whilePaused(block: suspend () -> T): T = mutex.withLock { block() }
+
+    /** Sync and wait for it to finish. A failure is reported through [status], not thrown. */
+    suspend fun syncNow() = mutex.withLock {
         _status.value = SyncStatus.Syncing
         _status.value = try {
             runSync()

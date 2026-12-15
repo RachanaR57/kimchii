@@ -26,20 +26,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.Alignment
 import org.app.project.model.Entry
 import org.app.project.model.EntryType
 import org.app.project.presentation.EntryListViewModel
 import org.app.project.theme.Ink
 import org.app.project.theme.InkSoft
 import org.app.project.theme.Lime
-import org.app.project.theme.LimeDeep
 import org.app.project.theme.Paper
 import org.app.project.theme.RosePale
 import kotlin.time.Clock
@@ -73,18 +66,7 @@ fun EntryDetailScreen(
             .statusBarsPadding()
             .padding(16.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .border(2.dp, Ink, RoundedCornerShape(20.dp))
-                .background(Color.White, RoundedCornerShape(20.dp))
-                .clickable { onBack() }
-                .padding(start = 10.dp, end = 14.dp, top = 6.dp, bottom = 6.dp)
-        ) {
-            Text("‹", fontSize = 20.sp, color = Ink, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.width(6.dp))
-            Text("Back", fontSize = 14.sp, color = Ink, fontWeight = FontWeight.Medium)
-        }
+        BackButton(onBack)
 
         val e = entry
         if (e == null) {
@@ -92,9 +74,9 @@ fun EntryDetailScreen(
             Text(if (loadFinished) "This memory no longer exists." else "Loading…", color = InkSoft)
         } else if (editing) {
             Spacer(Modifier.height(16.dp))
-            Text("Editing: ${e.city}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Title("Editing: ${e.city}", size = 20.sp)
             Spacer(Modifier.height(16.dp))
-            Text("RATING", fontSize = 10.sp, letterSpacing = 1.sp, color = InkSoft, fontWeight = FontWeight.Bold)
+            SectionLabel("RATING")
             Spacer(Modifier.height(10.dp))
             StarRating(
                 rating = editRating,
@@ -131,23 +113,12 @@ fun EntryDetailScreen(
                 ) { Text("Cancel", color = Ink) }
             }
         } else {
-            val isFood = e.type == EntryType.FOOD
-            val tagBg = if (isFood) RosePale else Lime
-            val tagText = if (isFood) Color(0xFF4B1528) else LimeDeep
-
             Spacer(Modifier.height(16.dp))
-            Text(
-                if (isFood) "FOOD" else "TRAVEL",
-                fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = tagText,
-                modifier = Modifier
-                    .border(1.5.dp, Ink, RoundedCornerShape(3.dp))
-                    .background(tagBg, RoundedCornerShape(3.dp))
-                    .padding(horizontal = 7.dp, vertical = 3.dp)
-            )
+            TypeTag(isFood = e.type == EntryType.FOOD)
             Spacer(Modifier.height(12.dp))
-            Text(e.restaurantName ?: e.title ?: e.city, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Title(e.restaurantName ?: e.title ?: e.city, size = 26.sp)
             Spacer(Modifier.height(4.dp))
-            Text("${e.city}, ${e.country} · ${e.date}", fontSize = 13.sp, color = InkSoft)
+            Text("${e.city}, ${e.country} · ${formatDisplayDate(e.date)}", fontSize = 13.sp, color = InkSoft)
 
             Spacer(Modifier.height(16.dp))
             Row(
@@ -171,7 +142,7 @@ fun EntryDetailScreen(
                         .background(Color.White, RoundedCornerShape(4.dp))
                         .padding(14.dp)
                 ) {
-                    Text("NOTES", fontSize = 10.sp, letterSpacing = 1.sp, color = InkSoft, fontWeight = FontWeight.Bold)
+                    SectionLabel("NOTES")
                     Spacer(Modifier.height(5.dp))
                     Text(it, fontSize = 14.sp, color = Ink)
                 }

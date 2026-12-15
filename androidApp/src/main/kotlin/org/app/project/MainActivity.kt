@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import org.app.project.presentation.AuthViewModel
 import org.app.project.presentation.EntryListViewModel
+import org.app.project.presentation.GroupViewModel
 import org.app.project.ui.AppNavigation
 
 class MainActivity : ComponentActivity() {
@@ -21,14 +22,26 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val graph = (application as KimchiiApp).graph
-                EntryListViewModel(graph.repository, graph.sync)
+                EntryListViewModel(graph.repository, graph.groups, graph.sync)
             }
         }
     }
 
     private val authViewModel: AuthViewModel by viewModels {
         viewModelFactory {
-            initializer { AuthViewModel((application as KimchiiApp).graph.authService) }
+            initializer {
+                val graph = (application as KimchiiApp).graph
+                AuthViewModel(graph.authService, graph.logout)
+            }
+        }
+    }
+
+    private val groupViewModel: GroupViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                val graph = (application as KimchiiApp).graph
+                GroupViewModel(graph.groups, graph.sync)
+            }
         }
     }
 
@@ -36,7 +49,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            AppNavigation(authViewModel, entryViewModel)
+            AppNavigation(authViewModel, groupViewModel, entryViewModel)
         }
     }
 }

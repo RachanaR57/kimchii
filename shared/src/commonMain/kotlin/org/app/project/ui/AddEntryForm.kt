@@ -6,6 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,10 +15,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -52,34 +56,41 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+import kotlin.uuid.Uuid
 import org.app.project.data.CityChoices
 import org.app.project.data.Country
+import org.app.project.data.NO_GROUP
 import org.app.project.data.suggestCities
 import org.app.project.data.suggestCountries
 import org.app.project.model.Entry
 import org.app.project.model.EntryStatus
 import org.app.project.model.EntryType
+import org.app.project.model.Group
 import org.app.project.theme.Ink
 import org.app.project.theme.InkSoft
 import org.app.project.theme.Lime
 import org.app.project.theme.Paper
-import org.app.project.theme.Rose
 import org.app.project.theme.RosePale
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
-import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalTime::class)
 @Composable
 fun AddEntryForm(
+    groups: List<Group>,
+    nickname: String,
     loadCountries: suspend () -> List<Country>,
     loadCityChoices: suspend (Country) -> CityChoices,
     onSave: (Entry) -> Unit,
     onCancel: () -> Unit
 ) {
     var type by remember { mutableStateOf(EntryType.FOOD) }
+    // Starts on the group that is open; null until another one is picked.
+    var pickedGroupId by remember { mutableStateOf<String?>(null) }
+    val group = groups.find { it.id == pickedGroupId } ?: groups.find { it.isActive }
     var city by remember { mutableStateOf("") }
     var countryText by remember { mutableStateOf("") }
     var date by remember { mutableStateOf("") }   // stored as YYYY-MM-DD
@@ -118,6 +129,7 @@ fun AddEntryForm(
             .fillMaxSize()
             .background(Paper)
             .statusBarsPadding()
+            .navigationBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
@@ -127,8 +139,8 @@ fun AddEntryForm(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("New memory", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
-            Text("✕", fontSize = 20.sp, color = Ink, modifier = Modifier.clickable { onCancel() })
+            Title("New memory", size = 24.sp)
+            CloseButton("Cancel", onCancel)
         }
 
         Spacer(Modifier.height(16.dp))
@@ -141,6 +153,14 @@ fun AddEntryForm(
         ) {
             TypeChip("Food", type == EntryType.FOOD, RosePale) { type = EntryType.FOOD }
             TypeChip("Travel", type == EntryType.TRAVEL, Lime) { type = EntryType.TRAVEL }
+        }
+
+        // Only worth asking when there is a choice.
+        if (groups.size > 1) {
+            Spacer(Modifier.height(20.dp))
+            SectionLabel("SAVING TO")
+            Spacer(Modifier.height(8.dp))
+            GroupPicker(groups, selected = group, onPick = { pickedGroupId = it.id })
         }
 
         Spacer(Modifier.height(20.dp))
@@ -189,6 +209,7 @@ fun AddEntryForm(
                 onSave(
                     Entry(
                         id = Uuid.random().toString(),
+                        groupId = group?.id ?: NO_GROUP,
                         type = type,
                         city = city.trim(),
                         date = date.trim(),
@@ -197,7 +218,7 @@ fun AddEntryForm(
                         status = EntryStatus.BEEN,
                         rating = rating,
                         notes = notes.trim().ifBlank { null },
-                        createdBy = "Rachana",
+                        createdBy = group?.myName ?: nickname,
                         createdAt = now,
                         updatedAt = now
                     )
@@ -220,9 +241,32 @@ fun AddEntryForm(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SectionLabel(text: String) {
-    Text(text, fontSize = 10.sp, letterSpacing = 1.sp, color = Rose, fontWeight = FontWeight.Bold)
+private fun GroupPicker(groups: List<Group>, selected: Group?, onPick: (Group) -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        groups.forEach { group ->
+            val isSelected = group.id == selected?.id
+            Row(
+                modifier = Modifier
+                    .heightIn(min = 44.dp)
+                    .clip(CardShape)
+                    .background(if (isSelected) Lime else Color.White)
+                    .border(2.dp, Ink, CardShape)
+                    .selectable(selected = isSelected, role = Role.RadioButton) { onPick(group) }
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    group.name, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Ink,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
 }
 
 @Composable

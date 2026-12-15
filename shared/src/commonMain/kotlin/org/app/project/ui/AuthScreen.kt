@@ -9,12 +9,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
@@ -46,6 +49,7 @@ fun AuthScreen(viewModel: AuthViewModel) {
     var isSignUp by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var nickname by remember { mutableStateOf("") }
 
     val error by viewModel.error.collectAsState()
     val info by viewModel.info.collectAsState()
@@ -56,6 +60,8 @@ fun AuthScreen(viewModel: AuthViewModel) {
             .fillMaxSize()
             .background(Paper)
             .statusBarsPadding()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -66,10 +72,14 @@ fun AuthScreen(viewModel: AuthViewModel) {
         ) { Text("K", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF4B1528)) }
 
         Spacer(Modifier.height(16.dp))
-        Text("Kimchii", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Ink)
+        Title("Kimchii", size = 34.sp)
         Text(if (isSignUp) "Start your archive" else "Welcome back", fontSize = 13.sp, color = InkSoft)
 
         Spacer(Modifier.height(32.dp))
+        if (isSignUp) {
+            NicknameField(nickname, { nickname = it; viewModel.clearError() })
+            Spacer(Modifier.height(12.dp))
+        }
         OutlinedTextField(
             value = email, onValueChange = { email = it; viewModel.clearError() },
             label = { Text("Email") }, singleLine = true,
@@ -107,10 +117,11 @@ fun AuthScreen(viewModel: AuthViewModel) {
         Spacer(Modifier.height(24.dp))
         Button(
             onClick = {
-                if (isSignUp) viewModel.signUp(email, password)
+                if (isSignUp) viewModel.signUp(email, password, nickname)
                 else viewModel.signIn(email, password)
             },
-            enabled = !busy && email.isNotBlank() && password.isNotBlank(),
+            enabled = !busy && email.isNotBlank() && password.isNotBlank() &&
+                (!isSignUp || nickname.isNotBlank()),
             shape = RoundedCornerShape(4.dp),
             modifier = Modifier.fillMaxWidth()
         ) {

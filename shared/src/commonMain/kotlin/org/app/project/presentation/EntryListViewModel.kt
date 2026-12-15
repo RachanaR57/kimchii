@@ -3,16 +3,22 @@ package org.app.project.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.app.project.data.CityChoices
 import org.app.project.data.Country
 import org.app.project.data.EntryRepository
+import org.app.project.data.GroupRepository
+import org.app.project.data.NO_GROUP
 import org.app.project.data.PlaceCatalog
 import org.app.project.data.SyncCoordinator
 import org.app.project.data.SyncStatus
@@ -20,6 +26,7 @@ import org.app.project.model.Entry
 
 class EntryListViewModel(
     private val repository: EntryRepository,
+    groups: GroupRepository,
     private val sync: SyncCoordinator,
     private val places: PlaceCatalog = PlaceCatalog()
 ) : ViewModel() {
@@ -41,12 +48,16 @@ class EntryListViewModel(
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
 
+    // Memories are listed and searched within the group that is open.
+    private val activeGroupId: Flow<String> =
+        groups.groups.map { all -> all.find { it.isActive }?.id ?: NO_GROUP }.distinctUntilChanged()
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val entries: StateFlow<List<Entry>> =
-        _query
-            .flatMapLatest { q ->
-                if (q.isBlank()) repository.observeAll()
-                else repository.search(q)
+        combine(_query, activeGroupId) { q, groupId -> q to groupId }
+            .flatMapLatest { (q, groupId) ->
+                if (q.isBlank()) repository.observeGroup(groupId)
+                else repository.search(groupId, q)
             }
             .stateIn(
                 scope = viewModelScope,

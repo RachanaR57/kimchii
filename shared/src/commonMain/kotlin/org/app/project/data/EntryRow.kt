@@ -20,5 +20,7 @@ data class EntryRow(
     @SerialName("created_by") val createdBy: String,
     @SerialName("created_at") val createdAt: Long,
     @SerialName("updated_at") val updatedAt: Long,
-    @SerialName("is_deleted") val isDeleted: Boolean
+    @SerialName("is_deleted") val isDeleted: Boolean,
+    /** Set by the server whenever it stores the row; whatever a phone sends here is ignored. */
+    @SerialName("synced_at") val syncedAt: Long = 0
 )

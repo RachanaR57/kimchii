@@ -1,7 +1,11 @@
 package org.app.project.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+
+/** [EntryEntity.groupId] of a memory that has not been put in a group yet (saved before groups existed). */
+const val NO_GROUP = ""
 
 @Entity(tableName = "entries")
 data class EntryEntity (
@@ -23,5 +27,12 @@ data class EntryEntity (
     val createdBy: String,
     val createdAt: Long,
     val updatedAt: Long,
-    val isDeleted: Boolean
+    val isDeleted: Boolean,
+
+    @ColumnInfo(defaultValue = "''")
+    val groupId: String,
+
+    /** True while this version of the memory exists only on this phone. */
+    @ColumnInfo(defaultValue = "1")
+    val needsPush: Boolean
 )

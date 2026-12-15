@@ -15,11 +15,11 @@ class EntryRepositoryImpl(
     private val dao: EntryDao
 ) : EntryRepository {
 
-    override fun observeAll(): Flow<List<Entry>> =
-        dao.observeAll().map { list -> list.map { it.toDomain() } }
+    override fun observeGroup(groupId: String): Flow<List<Entry>> =
+        dao.observeGroup(groupId).map { list -> list.map { it.toDomain() } }
 
-    override fun search(query: String): Flow<List<Entry>> =
-        dao.search(query).map { list -> list.map { it.toDomain() } }
+    override fun search(groupId: String, query: String): Flow<List<Entry>> =
+        dao.search(groupId, query).map { list -> list.map { it.toDomain() } }
 
     override suspend fun getById(id: String): Entry? =
         dao.getById(id)?.toDomain()
@@ -39,6 +39,7 @@ class EntryRepositoryImpl(
 
 private fun EntryEntity.toDomain(): Entry = Entry(
     id = id,
+    groupId = groupId,
     type = EntryType.valueOf(type),
     city = city,
     date = date,
@@ -55,6 +56,7 @@ private fun EntryEntity.toDomain(): Entry = Entry(
     isDeleted = isDeleted
 )
 
+/** Whatever the UI saves is new to the cloud, so it is marked for upload. */
 private fun Entry.toEntity(): EntryEntity = EntryEntity(
     id = id,
     type = type.name,
@@ -70,5 +72,7 @@ private fun Entry.toEntity(): EntryEntity = EntryEntity(
     createdBy = createdBy,
     createdAt = createdAt,
     updatedAt = updatedAt,
-    isDeleted = isDeleted
+    isDeleted = isDeleted,
+    groupId = groupId,
+    needsPush = true
 )
