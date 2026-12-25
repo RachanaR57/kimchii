@@ -1,8 +1,15 @@
+/*
+ * Copyright (c) 2026 Rachana R. All rights reserved.
+ *
+ * This file is part of Kimchii.
+ */
+
 package org.app.project.data
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+/** A memory as the server stores it. The server's column names differ, hence the [SerialName]s. */
 @Serializable
 data class EntryRow(
     val id: String,

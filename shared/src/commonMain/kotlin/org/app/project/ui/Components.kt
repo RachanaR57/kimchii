@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Rachana R. All rights reserved.
+ *
+ * This file is part of Kimchii.
+ */
+
 package org.app.project.ui
 
 import androidx.compose.foundation.BorderStroke
@@ -24,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -35,29 +40,57 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kimchii.shared.generated.resources.Res
+import kimchii.shared.generated.resources.action_back
+import kimchii.shared.generated.resources.brand_initial
+import kimchii.shared.generated.resources.entry_tag_food
+import kimchii.shared.generated.resources.entry_tag_travel
+import org.app.project.model.UiText
+import org.app.project.theme.CardWhite
+import org.app.project.theme.Danger
+import org.app.project.theme.Dimens
 import org.app.project.theme.Ink
+import org.app.project.theme.InkSoft
 import org.app.project.theme.Lime
 import org.app.project.theme.LimeDeep
 import org.app.project.theme.LocalTitleFont
+import org.app.project.theme.Rose
 import org.app.project.theme.RoseInk
 import org.app.project.theme.RosePale
 import org.app.project.theme.RoseText
+import org.app.project.theme.TextSizes
+import org.jetbrains.compose.resources.stringResource
 
-val CardShape = RoundedCornerShape(4.dp)
+// The building blocks every screen is made of: titles, buttons, icons, badges and tags.
+
+/** The slightly rounded rectangle of cards, buttons and fields. */
+val CardShape = RoundedCornerShape(Dimens.CornerCard)
+
+private val TagShape = RoundedCornerShape(Dimens.CornerTag)
+
+/** A title's lines sit this much further apart than its letters are tall. */
+private const val TITLE_LINE_HEIGHT = 1.15f
 
 // ---- text ----
+
+/** Turns a message from below the screens into words, looking it up in the strings file if needed. */
+@Composable
+fun UiText.asString(): String = when (this) {
+    is UiText.Plain -> value
+    is UiText.Resource -> stringResource(id)
+}
 
 /** A screen or card title, in the title font. */
 @Composable
 fun Title(
     text: String,
     modifier: Modifier = Modifier,
-    size: TextUnit = 28.sp,
+    size: TextUnit = TextSizes.TitleScreen,
     weight: FontWeight = FontWeight.ExtraBold,
     maxLines: Int = Int.MAX_VALUE
 ) {
@@ -66,7 +99,7 @@ fun Title(
         modifier = modifier.semantics { heading() },
         fontFamily = LocalTitleFont.current,
         fontSize = size,
-        lineHeight = size * 1.15f,
+        lineHeight = size * TITLE_LINE_HEIGHT,
         fontWeight = weight,
         color = Ink,
         maxLines = maxLines,
@@ -77,11 +110,49 @@ fun Title(
 /** The small spaced-out capitals above a part of a screen. */
 @Composable
 fun SectionLabel(text: String, color: Color = RoseText) {
-    Text(text, fontSize = 11.sp, letterSpacing = 1.sp, color = color, fontWeight = FontWeight.Bold)
+    Text(
+        text,
+        fontSize = TextSizes.Label,
+        letterSpacing = TextSizes.TrackingLabel,
+        color = color,
+        fontWeight = FontWeight.Bold
+    )
+}
+
+/** A problem, in red. Draws nothing when there is none. */
+@Composable
+fun ErrorText(error: String?) {
+    if (error != null) Text(error, fontSize = TextSizes.BodySmall, color = Danger)
+}
+
+/** A quiet line of explanation under a field or above a button. */
+@Composable
+fun Hint(text: String, color: Color = InkSoft) {
+    Text(text, fontSize = TextSizes.Caption, lineHeight = TextSizes.LineCaption, color = color)
+}
+
+/** Underlined text that acts as a button, for the less important actions. */
+@Composable
+fun TextLink(text: String, onClick: () -> Unit, enabled: Boolean = true) {
+    Box(
+        modifier = Modifier
+            .heightIn(min = Dimens.TouchTarget)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Text(
+            text,
+            fontSize = TextSizes.Body,
+            fontWeight = FontWeight.Medium,
+            color = Ink,
+            textDecoration = TextDecoration.Underline
+        )
+    }
 }
 
 // ---- buttons ----
 
+/** The filled button for the main action of a screen. Shows a spinner in place of its text while [busy]. */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -94,13 +165,21 @@ fun PrimaryButton(
         onClick = onClick,
         enabled = enabled && !busy,
         shape = CardShape,
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp)
+        modifier = modifier.fillMaxWidth().heightIn(min = Dimens.ButtonHeight)
     ) {
-        if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = Ink, strokeWidth = 2.dp)
-        else Text(text, fontWeight = FontWeight.Medium)
+        if (busy) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(Dimens.ProgressSize),
+                color = Ink,
+                strokeWidth = Dimens.ProgressStroke
+            )
+        } else {
+            Text(text, fontWeight = FontWeight.Medium)
+        }
     }
 }
 
+/** The outlined button for the other actions. [color] is the colour of its text. */
 @Composable
 fun SecondaryButton(
     text: String,
@@ -113,82 +192,143 @@ fun SecondaryButton(
         onClick = onClick,
         enabled = enabled,
         shape = CardShape,
-        border = BorderStroke(2.dp, Ink),
-        colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = color),
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp)
+        border = BorderStroke(Dimens.BorderThick, Ink),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = CardWhite, contentColor = color),
+        modifier = modifier.fillMaxWidth().heightIn(min = Dimens.ButtonHeight)
     ) { Text(text, fontWeight = FontWeight.Medium) }
 }
 
 /** The bold arrow at the top left of every screen you can go back from. */
 @Composable
 fun BackButton(onClick: () -> Unit) {
+    val description = stringResource(Res.string.action_back)
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(Dimens.TouchTarget)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 role = Role.Button,
                 onClick = onClick
             )
-            .semantics { contentDescription = "Back" },
+            .semantics { contentDescription = description },
         contentAlignment = Alignment.CenterStart
     ) {
-        // The arrow's own drawing starts 4/24 in; pull it back so it lines up with the text below.
-        LineIcon(30.dp, 3.2f, Modifier.offset(x = (-3).dp), listOf(20f to 12f, 4f to 12f), listOf(11f to 5f, 4f to 12f, 11f to 19f))
+        LineIcon(Dimens.IconBack, STROKE_BOLD, backArrow, Modifier.offset(x = -Dimens.IconBackNudge))
     }
 }
 
+/** A cross. [description] is what a screen reader says it does: "Close", "Cancel". */
 @Composable
 fun CloseButton(description: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(Dimens.TouchTarget)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
-    ) { LineIcon(24.dp, 2.8f, Modifier, listOf(5f to 5f, 19f to 19f), listOf(19f to 5f, 5f to 19f)) }
+    ) { LineIcon(Dimens.IconClose, STROKE_REGULAR, cross) }
 }
 
 @Composable
-fun ChevronDown() = LineIcon(16.dp, 3.2f, Modifier, listOf(5f to 9f, 12f to 16f, 19f to 9f))
+fun ChevronDown() = LineIcon(Dimens.IconChevronDown, STROKE_BOLD, chevronDown)
 
 @Composable
-fun ChevronRight() = LineIcon(20.dp, 2.8f, Modifier, listOf(9f to 5f, 16f to 12f, 9f to 19f))
+fun ChevronRight() = LineIcon(Dimens.IconChevronRight, STROKE_REGULAR, chevronRight)
 
-/** Draws lines given as points on a 24 x 24 grid, like the icons in the design. */
+// ---- icons ----
+
+/** One stroke of an icon: the points it passes through. */
+private typealias IconLine = List<Pair<Float, Float>>
+
+/** Icons are drawn on a grid this many units wide and tall, like the ones in the design. */
+private const val ICON_GRID = 24f
+
+// Stroke widths, in grid units.
+private const val STROKE_BOLD = 3.2f
+private const val STROKE_REGULAR = 2.8f
+
+private val backArrow: List<IconLine> = listOf(
+    listOf(20f to 12f, 4f to 12f),
+    listOf(11f to 5f, 4f to 12f, 11f to 19f)
+)
+private val cross: List<IconLine> = listOf(
+    listOf(5f to 5f, 19f to 19f),
+    listOf(19f to 5f, 5f to 19f)
+)
+private val chevronDown: List<IconLine> = listOf(listOf(5f to 9f, 12f to 16f, 19f to 9f))
+private val chevronRight: List<IconLine> = listOf(listOf(9f to 5f, 16f to 12f, 9f to 19f))
+
+/** Draws [lines] in ink, scaled from the icon grid to [size]. */
 @Composable
-private fun LineIcon(size: Dp, strokeWidth: Float, modifier: Modifier, vararg lines: List<Pair<Float, Float>>) {
+private fun LineIcon(size: Dp, strokeWidth: Float, lines: List<IconLine>, modifier: Modifier = Modifier) {
     Canvas(modifier.size(size)) {
-        val unit = this.size.minDimension / 24f
+        val unit = this.size.minDimension / ICON_GRID
+        val stroke = Stroke(strokeWidth * unit, cap = StrokeCap.Round, join = StrokeJoin.Round)
         for (points in lines) {
             val path = Path().apply {
-                points.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x * unit, y * unit) else lineTo(x * unit, y * unit) }
+                points.forEachIndexed { index, (x, y) ->
+                    if (index == 0) moveTo(x * unit, y * unit) else lineTo(x * unit, y * unit)
+                }
             }
-            drawPath(path, Ink, style = Stroke(strokeWidth * unit, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(path, Ink, style = stroke)
         }
     }
 }
 
 // ---- groups and people ----
 
-private val badgeColors = listOf(Lime to LimeDeep, RosePale to RoseInk, Color.White to Ink)
+/** The background and text colours a stamp or badge can have. */
+private val badgeColors = listOf(Lime to LimeDeep, RosePale to RoseInk, CardWhite to Ink)
+
+/** How far, in degrees, a group's stamp is turned. */
 private val stampTilts = listOf(-5f, 4f, -3f)
+
+// The size of the letters in a stamp or badge, as a share of its width.
+private const val STAMP_TEXT_SHARE = 0.34f
+private const val BADGE_TEXT_SHARE = 0.42f
+private const val BADGE_LINE_SHARE = 0.5f
+
+// The usual way to turn text into a number (the same sum String.hashCode does).
+private const val HASH_MULTIPLIER = 31
+private const val HASH_MASK = 0xFFFFFF
 
 /** Background and text colour for a group or person. The same key always gets the same pair. */
 fun badgeColorsFor(key: String): Pair<Color, Color> = badgeColors[key.stableIndex(badgeColors.size)]
 
 /** Like hashCode, but written out so both platforms are guaranteed to agree. */
-private fun String.stableIndex(size: Int): Int = fold(0) { sum, char -> (sum * 31 + char.code) and 0xFFFFFF } % size
+private fun String.stableIndex(size: Int): Int =
+    fold(0) { sum, char -> (sum * HASH_MULTIPLIER + char.code) and HASH_MASK } % size
 
 /** "Friday Beats" -> "FB", "Family" -> "FA". */
 internal fun initials(name: String): String {
-    val words = name.split(' ', '-').map { word -> word.filter { it.isLetterOrDigit() } }.filter { it.isNotEmpty() }
+    val words = name.split(' ', '-')
+        .map { word -> word.filter { it.isLetterOrDigit() } }
+        .filter { it.isNotEmpty() }
     return when (words.size) {
         0 -> "?"
         1 -> words[0].take(2)
         else -> "${words[0].first()}${words[1].first()}"
     }.uppercase()
+}
+
+/** The app's mark: a K in a rose circle. */
+@Composable
+fun BrandLogo() {
+    Box(
+        modifier = Modifier
+            .size(Dimens.LogoSize)
+            .background(Rose, CircleShape)
+            .border(Dimens.BorderThick, Ink, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            stringResource(Res.string.brand_initial),
+            fontSize = TextSizes.LogoLetter,
+            fontWeight = FontWeight.Bold,
+            color = RoseInk
+        )
+    }
 }
 
 /** The slightly crooked square with a group's initials. */
@@ -200,10 +340,16 @@ fun GroupStamp(groupId: String, name: String, size: Dp) {
             .size(size)
             .rotate(stampTilts[groupId.stableIndex(stampTilts.size)])
             .background(background, CardShape)
-            .border(2.dp, Ink, CardShape),
+            .border(Dimens.BorderThick, Ink, CardShape),
         contentAlignment = Alignment.Center
     ) {
-        Text(initials(name), fontSize = (size.value * 0.34f).sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, color = foreground)
+        Text(
+            initials(name),
+            fontSize = (size.value * STAMP_TEXT_SHARE).sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = TextSizes.TrackingStat,
+            color = foreground
+        )
     }
 }
 
@@ -211,17 +357,20 @@ fun GroupStamp(groupId: String, name: String, size: Dp) {
 @Composable
 fun PersonBadge(name: String, size: Dp, modifier: Modifier = Modifier) {
     val (background, foreground) = badgeColorsFor(name.lowercase())
+    val border = if (size < Dimens.BadgeLargeFrom) Dimens.BorderMedium else Dimens.BorderThick
     Box(
         modifier = modifier
             .size(size)
             .background(background, CircleShape)
-            .border(if (size < 40.dp) 1.5.dp else 2.dp, Ink, CircleShape),
+            .border(border, Ink, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Text(
             name.trim().take(1).uppercase(),
-            fontSize = (size.value * 0.42f).sp, lineHeight = (size.value * 0.5f).sp,
-            fontWeight = FontWeight.Bold, color = foreground
+            fontSize = (size.value * BADGE_TEXT_SHARE).sp,
+            lineHeight = (size.value * BADGE_LINE_SHARE).sp,
+            fontWeight = FontWeight.Bold,
+            color = foreground
         )
     }
 }
@@ -231,15 +380,24 @@ fun PersonBadge(name: String, size: Dp, modifier: Modifier = Modifier) {
 fun Tag(text: String, background: Color, foreground: Color) {
     Text(
         text,
-        fontSize = 10.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = foreground,
+        fontSize = TextSizes.Tiny,
+        lineHeight = TextSizes.LineTiny,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = TextSizes.TrackingLabel,
+        color = foreground,
         modifier = Modifier
-            .background(background, RoundedCornerShape(3.dp))
-            .border(1.5.dp, Ink, RoundedCornerShape(3.dp))
-            .padding(horizontal = 7.dp, vertical = 3.dp)
+            .background(background, TagShape)
+            .border(Dimens.BorderMedium, Ink, TagShape)
+            .padding(horizontal = Dimens.TagPaddingHorizontal, vertical = Dimens.TagPaddingVertical)
     )
 }
 
+/** The tag that says what kind of memory it is, in that kind's colour. */
 @Composable
-fun TypeTag(isFood: Boolean) =
-    if (isFood) Tag("FOOD", RosePale, RoseInk) else Tag("TRAVEL", Lime, LimeDeep)
-
+fun TypeTag(isFood: Boolean) {
+    if (isFood) {
+        Tag(stringResource(Res.string.entry_tag_food), RosePale, RoseInk)
+    } else {
+        Tag(stringResource(Res.string.entry_tag_travel), Lime, LimeDeep)
+    }
+}

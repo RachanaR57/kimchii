@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Rachana R. All rights reserved.
+ *
+ * This file is part of Kimchii.
+ */
+
 package org.app.project.ui
 
 import androidx.compose.foundation.background
@@ -33,23 +39,49 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import kimchii.shared.generated.resources.Res
+import kimchii.shared.generated.resources.action_retry
+import kimchii.shared.generated.resources.entry_added_by
+import kimchii.shared.generated.resources.entry_added_by_you
+import kimchii.shared.generated.resources.entry_city_and_notes
+import kimchii.shared.generated.resources.home_default_group
+import kimchii.shared.generated.resources.home_empty
+import kimchii.shared.generated.resources.home_log
+import kimchii.shared.generated.resources.home_no_results
+import kimchii.shared.generated.resources.home_search_hint
+import kimchii.shared.generated.resources.home_switch_group
+import kimchii.shared.generated.resources.home_sync_failed
+import kimchii.shared.generated.resources.home_title
 import org.app.project.data.SyncStatus
 import org.app.project.model.Entry
 import org.app.project.model.EntryType
 import org.app.project.model.Group
 import org.app.project.presentation.EntryListViewModel
+import org.app.project.theme.CardWhite
 import org.app.project.theme.Danger
+import org.app.project.theme.Dimens
 import org.app.project.theme.Hairline
 import org.app.project.theme.Ink
 import org.app.project.theme.InkSoft
 import org.app.project.theme.Paper
+import org.app.project.theme.TextSizes
+import org.jetbrains.compose.resources.stringResource
 
+private val TabShape = RoundedCornerShape(topStart = Dimens.CornerTab, topEnd = Dimens.CornerTab)
+private val LogButtonShape = RoundedCornerShape(Dimens.CornerLogButton)
+
+/** The technical reason for a failed sync takes at most this many lines. */
+private const val SYNC_REASON_MAX_LINES = 2
+
+/**
+ * Home: the open group's memories, with a search box above them and the "+ Log" button on top.
+ *
+ * @param group the group that is open, or null before the first one has loaded
+ * @param profileIcon drawn at the top right; passed in so Home needn't know about accounts
+ */
 @Composable
 fun EntryListScreen(
     viewModel: EntryListViewModel,
@@ -68,21 +100,21 @@ fun EntryListScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(start = 16.dp, end = 16.dp, top = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(start = Dimens.ScreenPadding, end = Dimens.ScreenPadding, top = Dimens.SpaceMd),
+            verticalArrangement = Arrangement.spacedBy(Dimens.ListGap)
         ) {
             HomeHeader(group, onGroupClick, profileIcon)
-            Title("Memories")
+            Title(stringResource(Res.string.home_title))
 
             // Only shown when the last sync failed; it goes away once a sync succeeds.
             (syncStatus as? SyncStatus.Failed)?.let { failed ->
-                SyncErrorBanner(reason = failed.reason, onRetry = { viewModel.retrySync() })
+                SyncErrorBanner(reason = failed.reason.asString(), onRetry = { viewModel.retrySync() })
             }
 
             OutlinedTextField(
                 value = query,
                 onValueChange = { viewModel.onQueryChange(it) },
-                placeholder = { Text("a dish · a city · anything…", color = InkSoft) },
+                placeholder = { Text(stringResource(Res.string.home_search_hint), color = InkSoft) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 shape = CardShape
@@ -90,32 +122,35 @@ fun EntryListScreen(
 
             if (entries.isEmpty()) {
                 Text(
-                    if (query.isBlank()) "Nothing here yet. Tap + Log to add the first memory."
-                    else "No memory mentions that.",
-                    fontSize = 14.sp, color = InkSoft
+                    stringResource(if (query.isBlank()) Res.string.home_empty else Res.string.home_no_results),
+                    fontSize = TextSizes.Body,
+                    color = InkSoft
                 )
             }
             LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                // room at the end so the last card can scroll clear of the "+ Log" button
-                contentPadding = PaddingValues(bottom = 96.dp)
+                verticalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+                contentPadding = PaddingValues(bottom = Dimens.ListBottomRoom)
             ) {
                 items(entries, key = { it.id }) { entry ->
-                    EntryCard(entry, isMine = entry.createdBy == group?.myName, onClick = { onEntryClick(entry.id) })
+                    EntryCard(
+                        entry = entry,
+                        isMine = entry.createdBy == group?.myName,
+                        onClick = { onEntryClick(entry.id) }
+                    )
                 }
             }
         }
 
         Button(
             onClick = onLogClick,
-            shape = RoundedCornerShape(12.dp),
+            shape = LogButtonShape,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
-                .padding(16.dp)
-                .heightIn(min = 48.dp)
+                .padding(Dimens.ScreenPadding)
+                .heightIn(min = Dimens.ButtonHeight)
         ) {
-            Text("+ Log")
+            Text(stringResource(Res.string.home_log))
         }
     }
 }
@@ -123,11 +158,14 @@ fun EntryListScreen(
 /** The open group as a folder tab standing on a line across the screen. Tapping it switches groups. */
 @Composable
 private fun HomeHeader(group: Group?, onGroupClick: () -> Unit, profileIcon: @Composable () -> Unit) {
-    val (tabColor, _) = group?.let { badgeColorsFor(it.id) } ?: (Color.White to Ink)
-    val tabShape = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)
+    val tabColor = group?.let { badgeColorsFor(it.id).first } ?: CardWhite
 
     Box(modifier = Modifier.fillMaxWidth()) {
-        HorizontalDivider(modifier = Modifier.align(Alignment.BottomCenter), thickness = 2.dp, color = Ink)
+        HorizontalDivider(
+            modifier = Modifier.align(Alignment.BottomCenter),
+            thickness = Dimens.BorderThick,
+            color = Ink
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -136,102 +174,133 @@ private fun HomeHeader(group: Group?, onGroupClick: () -> Unit, profileIcon: @Co
             Row(
                 modifier = Modifier
                     .weight(1f, fill = false)
-                    .height(44.dp)
-                    .clip(tabShape)
+                    .height(Dimens.TouchTarget)
+                    .clip(TabShape)
                     .background(tabColor)
-                    .border(2.dp, Ink, tabShape)
-                    .clickable(role = Role.Button, onClickLabel = "Switch group", onClick = onGroupClick)
-                    .padding(start = 14.dp, end = 12.dp),
+                    .border(Dimens.BorderThick, Ink, TabShape)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = stringResource(Res.string.home_switch_group),
+                        onClick = onGroupClick
+                    )
+                    .padding(start = Dimens.CardPadding, end = Dimens.SpaceMd),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
             ) {
                 Text(
-                    group?.name ?: "My memories",
-                    fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Ink,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    group?.name ?: stringResource(Res.string.home_default_group),
+                    fontSize = TextSizes.Body,
+                    fontWeight = FontWeight.Bold,
+                    color = Ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
                 ChevronDown()
             }
-            Box(Modifier.padding(start = 16.dp, bottom = 8.dp)) { profileIcon() }
+            Box(Modifier.padding(start = Dimens.SpaceLg, bottom = Dimens.SpaceSm)) { profileIcon() }
         }
     }
 }
 
+/**
+ * Says the last sync failed, and offers to try again.
+ *
+ * @param reason the short explanation from the server or network, to help work out what went wrong
+ */
 @Composable
 private fun SyncErrorBanner(reason: String, onRetry: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .border(2.dp, Danger, RoundedCornerShape(4.dp))
-            .background(Color.White, RoundedCornerShape(4.dp))
-            .padding(start = 12.dp, top = 8.dp, end = 8.dp, bottom = 8.dp),
+            .border(Dimens.BorderThick, Danger, CardShape)
+            .background(CardWhite, CardShape)
+            .padding(start = Dimens.SpaceMd, top = Dimens.SpaceSm, end = Dimens.SpaceSm, bottom = Dimens.SpaceSm),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                "Couldn't sync. Your memories are safe on this phone.",
-                fontSize = 13.sp,
-                color = Danger
-            )
-            // The short reason from the server or network, to help work out what went wrong.
+            Text(stringResource(Res.string.home_sync_failed), fontSize = TextSizes.BodySmall, color = Danger)
             Text(
                 reason,
-                fontSize = 11.sp,
+                fontSize = TextSizes.Label,
                 color = InkSoft,
-                maxLines = 2,
+                maxLines = SYNC_REASON_MAX_LINES,
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Spacer(Modifier.width(10.dp))
-        OutlinedButton(onClick = onRetry, shape = RoundedCornerShape(4.dp)) {
-            Text("Retry", color = Ink)
+        Spacer(Modifier.width(Dimens.ItemGap))
+        OutlinedButton(onClick = onRetry, shape = CardShape) {
+            Text(stringResource(Res.string.action_retry), color = Ink)
         }
     }
 }
 
+/** One memory in the list. [isMine] turns "Added by Asha" into "Added by you". */
 @Composable
 private fun EntryCard(entry: Entry, isMine: Boolean, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(CardShape)
-            .background(Color.White)
-            .border(2.dp, Ink, CardShape)
-            .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .background(CardWhite)
+            .border(Dimens.BorderThick, Ink, CardShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = Dimens.CardPadding, vertical = Dimens.SpaceMd),
+        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 26.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.BadgeRating),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             TypeTag(isFood = entry.type == EntryType.FOOD)
-            entry.rating?.let {
-                Box(
-                    modifier = Modifier.size(26.dp).border(1.5.dp, Ink, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) { Text(it.toString(), fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium, color = Ink) }
-            }
+            entry.rating?.let { rating -> RatingBadge(rating) }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Title(
-                entry.restaurantName ?: entry.title ?: entry.city,
-                size = 18.sp, weight = FontWeight.SemiBold, maxLines = 2
-            )
+        Column(verticalArrangement = Arrangement.spacedBy(Dimens.TitleSubtitleGap)) {
+            Title(entry.headline, size = TextSizes.TitleCard, weight = FontWeight.SemiBold, maxLines = 2)
             Text(
-                "${entry.city}${entry.notes?.let { " · $it" } ?: ""}",
-                fontSize = 13.sp, color = InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis
+                entry.notes?.let { notes -> stringResource(Res.string.entry_city_and_notes, entry.city, notes) }
+                    ?: entry.city,
+                fontSize = TextSizes.BodySmall,
+                color = InkSoft,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
         HorizontalDivider(color = Hairline)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            PersonBadge(entry.createdBy, 20.dp)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.BylineGap)
+        ) {
+            PersonBadge(entry.createdBy, Dimens.BadgeByline)
             Text(
-                if (isMine) "Added by you" else "Added by ${entry.createdBy}",
-                fontSize = 12.sp, color = InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis
+                if (isMine) {
+                    stringResource(Res.string.entry_added_by_you)
+                } else {
+                    stringResource(Res.string.entry_added_by, entry.createdBy)
+                },
+                fontSize = TextSizes.Caption,
+                color = InkSoft,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
+    }
+}
+
+/** The rating as a number in a small circle. */
+@Composable
+private fun RatingBadge(rating: Int) {
+    Box(
+        modifier = Modifier.size(Dimens.BadgeRating).border(Dimens.BorderMedium, Ink, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            rating.toString(),
+            fontSize = TextSizes.Label,
+            lineHeight = TextSizes.LineTiny,
+            fontWeight = FontWeight.Medium,
+            color = Ink
+        )
     }
 }

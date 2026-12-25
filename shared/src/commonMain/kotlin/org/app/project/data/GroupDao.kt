@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Rachana R. All rights reserved.
+ *
+ * This file is part of Kimchii.
+ */
+
 package org.app.project.data
 
 import androidx.room.Dao
@@ -7,9 +13,11 @@ import androidx.room.Query
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
+/** Every question the app asks the group tables. Room writes the code behind each one. */
 @Dao
 interface GroupDao {
 
+    /** The user's groups with how many people and memories each has, in name order. */
     @Query(
         """
         SELECT g.id, g.name, g.role, g.myName, g.isActive,
@@ -21,6 +29,7 @@ interface GroupDao {
     )
     fun observeGroups(): Flow<List<GroupSummary>>
 
+    /** A group's members: the owner first, then by name. */
     @Query("SELECT * FROM group_members WHERE groupId = :groupId ORDER BY role = 'owner' DESC, name COLLATE NOCASE")
     fun observeMembers(groupId: String): Flow<List<GroupMemberEntity>>
 
@@ -33,9 +42,11 @@ interface GroupDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMembers(members: List<GroupMemberEntity>)
 
+    /** Marks one group as the open one and every other as not. */
     @Query("UPDATE my_groups SET isActive = (id = :id)")
     suspend fun setActive(id: String)
 
+    /** Remembers how far this phone has read a group's memories. */
     @Query("UPDATE my_groups SET pulledUpTo = :pulledUpTo WHERE id = :id")
     suspend fun setPulledUpTo(id: String, pulledUpTo: Long)
 

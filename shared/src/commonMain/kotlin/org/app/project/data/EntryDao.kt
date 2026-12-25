@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Rachana R. All rights reserved.
+ *
+ * This file is part of Kimchii.
+ */
+
 package org.app.project.data
 
 import androidx.room.Dao
@@ -8,12 +14,15 @@ import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
+/** Every question the app asks the `entries` table. Room writes the code behind each one. */
 @Dao
 interface EntryDao {
 
+    /** A group's memories, newest date first, updating as they change. */
     @Query("SELECT * FROM entries WHERE isDeleted = 0 AND groupId = :groupId ORDER BY date DESC")
     fun observeGroup(groupId: String): Flow<List<EntryEntity>>
 
+    /** A group's memories that mention [query] anywhere in their text. */
     @Query(
         """
         SELECT * FROM entries
@@ -50,14 +59,17 @@ interface EntryDao {
     @Update
     suspend fun update(entity: EntryEntity)
 
+    /** Hides a memory instead of removing the row, so the deletion can be synced to the others. */
     @Query("UPDATE entries SET isDeleted = 1, updatedAt = :updatedAt, needsPush = 1 WHERE id = :id")
     suspend fun softDelete(id: String, updatedAt: Long)
 
+    /** Inserts the memory, or replaces the copy already here. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: EntryEntity)
 
     // ---- syncing ----
 
+    /** A group's memories that exist only on this phone so far, deleted ones included. */
     @Query("SELECT * FROM entries WHERE groupId = :groupId AND needsPush = 1")
     suspend fun getUnpushed(groupId: String): List<EntryEntity>
 
@@ -74,6 +86,7 @@ interface EntryDao {
     )
     suspend fun countUnsynced(): Int
 
+    /** Changes that would be lost by leaving this group. */
     @Query("SELECT COUNT(*) FROM entries WHERE needsPush = 1 AND groupId = :groupId")
     suspend fun countUnsynced(groupId: String): Int
 

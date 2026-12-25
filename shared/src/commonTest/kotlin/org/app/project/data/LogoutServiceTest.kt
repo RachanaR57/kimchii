@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Rachana R. All rights reserved.
+ *
+ * This file is part of Kimchii.
+ */
+
 package org.app.project.data
 
 import kotlinx.coroutines.CompletableDeferred

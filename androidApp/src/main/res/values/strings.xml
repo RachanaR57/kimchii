@@ -1,3 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (c) 2026 Rachana R. All rights reserved.
+
+  This file is part of Kimchii.
+
+  Only the app's name lives here, because Android reads it for the home screen icon before any
+  of the app's own code runs. All other text is in the shared strings file:
+  shared/src/commonMain/composeResources/values/strings.xml
+-->
 <resources>
     <string name="app_name">Kimchii</string>
 </resources>

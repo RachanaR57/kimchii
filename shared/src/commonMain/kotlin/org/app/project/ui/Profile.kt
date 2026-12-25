@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Rachana R. All rights reserved.
+ *
+ * This file is part of Kimchii.
+ */
+
 package org.app.project.ui
 
 import androidx.compose.foundation.clickable
@@ -11,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,46 +41,70 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import kimchii.shared.generated.resources.Res
+import kimchii.shared.generated.resources.profile_log_out
+import kimchii.shared.generated.resources.profile_log_out_anyway
+import kimchii.shared.generated.resources.profile_nickname
+import kimchii.shared.generated.resources.profile_nickname_hint
+import kimchii.shared.generated.resources.profile_save_nickname
+import kimchii.shared.generated.resources.profile_stay_logged_in
+import kimchii.shared.generated.resources.profile_title
+import kimchii.shared.generated.resources.profile_unsynced_warning
+import kimchii.shared.generated.resources.status_one_moment
 import org.app.project.data.NICKNAME_MAX_LENGTH
 import org.app.project.data.Profile
 import org.app.project.presentation.AuthViewModel
 import org.app.project.theme.Danger
+import org.app.project.theme.Dimens
 import org.app.project.theme.InkSoft
 import org.app.project.theme.Paper
+import org.app.project.theme.TextSizes
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** The round button on Home: the first letter of the nickname. Opens the profile sheet. */
 @Composable
 fun ProfileIcon(profile: Profile?, onClick: () -> Unit) {
-    // Drawn at 38 but 44 to the touch
+    val description = stringResource(Res.string.profile_title)
+    // The badge is drawn smaller than the area that reacts to a finger.
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(Dimens.TouchTarget)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "Profile" },
+            .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
-    ) { PersonBadge(profile?.displayName.orEmpty(), 38.dp) }
+    ) { PersonBadge(profile?.displayName.orEmpty(), Dimens.BadgeProfileIcon) }
 }
 
+/** The field for a nickname. Stops taking letters at [NICKNAME_MAX_LENGTH]. */
 @Composable
 fun NicknameField(value: String, onValueChange: (String) -> Unit) {
     OutlinedTextField(
         value = value,
-        onValueChange = { onValueChange(it.take(NICKNAME_MAX_LENGTH)) },
-        label = { Text("Nickname") },
-        supportingText = { Text("Shown next to the memories you add") },
+        onValueChange = { typed -> onValueChange(typed.take(NICKNAME_MAX_LENGTH)) },
+        label = { Text(stringResource(Res.string.profile_nickname)) },
+        supportingText = { Text(stringResource(Res.string.profile_nickname_hint)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Words,
             autoCorrectEnabled = false,
             imeAction = ImeAction.Next
         ),
-        shape = RoundedCornerShape(4.dp),
+        shape = CardShape,
         modifier = Modifier.fillMaxWidth()
     )
 }
+
+/** What the buttons on the profile sheet do. */
+class ProfileActions(
+    val onSaveNickname: (String) -> Unit,
+    val onLogOut: () -> Unit,
+    /** Log out even though some changes will be lost. */
+    val onLogOutAnyway: () -> Unit,
+    /** Backs out of logging out after the warning. */
+    val onStay: () -> Unit
+)
 
 /** Connects [ProfileContent] to the view model and puts it in a bottom sheet. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -97,89 +126,136 @@ fun ProfileSheet(viewModel: AuthViewModel, onDismiss: () -> Unit) {
         ProfileContent(
             profile = profile,
             busy = busy,
-            error = error,
+            error = error?.asString(),
             unsyncedChanges = unsynced,
-            onSaveNickname = { viewModel.setNickname(it) },
-            onLogOut = { viewModel.logOut() },
-            onLogOutAnyway = { viewModel.logOut(discardUnsynced = true) },
-            onStay = { viewModel.clearMessages() }
+            actions = ProfileActions(
+                onSaveNickname = { viewModel.setNickname(it) },
+                onLogOut = { viewModel.logOut() },
+                onLogOutAnyway = { viewModel.logOut(discardUnsynced = true) },
+                onStay = { viewModel.clearMessages() }
+            )
         )
     }
 }
 
+/**
+ * What is inside the profile sheet: who is signed in, and logging out.
+ *
+ * @param unsyncedChanges null normally; a number once logging out would lose that many changes,
+ *   which swaps the log-out button for a warning and a choice
+ */
 @Composable
 fun ProfileContent(
     profile: Profile?,
     busy: Boolean,
     error: String?,
     unsyncedChanges: Int?,
-    onSaveNickname: (String) -> Unit,
-    onLogOut: () -> Unit,
-    onLogOutAnyway: () -> Unit,
-    onStay: () -> Unit
+    actions: ProfileActions
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            PersonBadge(profile?.displayName.orEmpty(), 56.dp)
-            Column {
-                Title(profile?.displayName.orEmpty(), size = 22.sp, maxLines = 1)
-                Text(
-                    profile?.email.orEmpty(),
-                    fontSize = 13.sp, color = InkSoft,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = Dimens.ScreenPadding, end = Dimens.ScreenPadding, bottom = Dimens.SheetBottomPadding)
+    ) {
+        ProfileHeader(profile)
 
         // Accounts made before nicknames existed can add theirs here.
         if (profile != null && profile.nickname == null) {
-            var nickname by remember { mutableStateOf("") }
-            Spacer(Modifier.height(18.dp))
-            NicknameField(nickname, { nickname = it })
-            Spacer(Modifier.height(6.dp))
-            Button(
-                onClick = { onSaveNickname(nickname) },
-                enabled = !busy && nickname.isNotBlank(),
-                shape = RoundedCornerShape(4.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Save nickname") }
+            AddNickname(enabled = !busy, onSave = actions.onSaveNickname)
         }
 
-        error?.let {
-            Spacer(Modifier.height(12.dp))
-            Text(it, fontSize = 13.sp, color = Danger)
+        if (error != null) {
+            Spacer(Modifier.height(Dimens.SpaceMd))
+            ErrorText(error)
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(Dimens.SpaceXl))
         if (unsyncedChanges == null) {
-            OutlinedButton(
-                onClick = onLogOut,
+            SheetButton(
+                text = stringResource(if (busy) Res.string.status_one_moment else Res.string.profile_log_out),
+                onClick = actions.onLogOut,
                 enabled = !busy,
-                shape = RoundedCornerShape(4.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) { Text(if (busy) "One moment…" else "Log out", color = Danger) }
-        } else {
-            val changes = if (unsyncedChanges == 1) "1 change hasn't" else "$unsyncedChanges changes haven't"
-            Text(
-                "$changes synced yet. Logging out now deletes ${if (unsyncedChanges == 1) "it" else "them"} for good.",
-                fontSize = 14.sp, color = Danger
+                danger = true
             )
-            Spacer(Modifier.height(12.dp))
-            Button(
-                onClick = onStay,
-                enabled = !busy,
-                shape = RoundedCornerShape(4.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Stay logged in") }
-            OutlinedButton(
-                onClick = onLogOutAnyway,
-                enabled = !busy,
-                shape = RoundedCornerShape(4.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Log out anyway", color = Danger) }
+        } else {
+            UnsyncedWarning(unsyncedChanges, enabled = !busy, actions = actions)
+        }
+    }
+}
+
+/** The badge, the name and the email address. */
+@Composable
+private fun ProfileHeader(profile: Profile?) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.BadgeGap)
+    ) {
+        PersonBadge(profile?.displayName.orEmpty(), Dimens.BadgeProfileSheet)
+        Column {
+            Title(profile?.displayName.orEmpty(), size = TextSizes.TitleSheet, maxLines = 1)
+            Text(
+                profile?.email.orEmpty(),
+                fontSize = TextSizes.BodySmall,
+                color = InkSoft,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun AddNickname(enabled: Boolean, onSave: (String) -> Unit) {
+    var nickname by remember { mutableStateOf("") }
+    Spacer(Modifier.height(Dimens.FormBlockGap))
+    NicknameField(nickname, onValueChange = { nickname = it })
+    Spacer(Modifier.height(Dimens.FieldButtonGap))
+    SheetButton(
+        text = stringResource(Res.string.profile_save_nickname),
+        onClick = { onSave(nickname) },
+        enabled = enabled && nickname.isNotBlank(),
+        filled = true
+    )
+}
+
+/** Shown in place of the log-out button when logging out would throw changes away. */
+@Composable
+private fun UnsyncedWarning(changes: Int, enabled: Boolean, actions: ProfileActions) {
+    Text(
+        pluralStringResource(Res.plurals.profile_unsynced_warning, changes, changes),
+        fontSize = TextSizes.Body,
+        color = Danger
+    )
+    Spacer(Modifier.height(Dimens.SpaceMd))
+    SheetButton(
+        text = stringResource(Res.string.profile_stay_logged_in),
+        onClick = actions.onStay,
+        enabled = enabled,
+        filled = true
+    )
+    SheetButton(
+        text = stringResource(Res.string.profile_log_out_anyway),
+        onClick = actions.onLogOutAnyway,
+        enabled = enabled,
+        danger = true
+    )
+}
+
+/** A full-width button on the sheet: [filled] for the safe choice, outlined otherwise. */
+@Composable
+private fun SheetButton(
+    text: String,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    filled: Boolean = false,
+    danger: Boolean = false
+) {
+    val modifier = Modifier.fillMaxWidth()
+    if (filled) {
+        Button(onClick = onClick, enabled = enabled, shape = CardShape, modifier = modifier) { Text(text) }
+    } else {
+        OutlinedButton(onClick = onClick, enabled = enabled, shape = CardShape, modifier = modifier) {
+            if (danger) Text(text, color = Danger) else Text(text)
         }
     }
 }

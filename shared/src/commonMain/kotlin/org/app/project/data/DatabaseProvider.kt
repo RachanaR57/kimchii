@@ -1,13 +1,23 @@
+/*
+ * Copyright (c) 2026 Rachana R. All rights reserved.
+ *
+ * This file is part of Kimchii.
+ */
+
 package org.app.project.data
 
 import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
+import kimchii.shared.generated.resources.Res
+import kimchii.shared.generated.resources.group_just_me
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
+import org.jetbrains.compose.resources.getString
 
 // v2 only adds the sync_state table, so existing entries are kept on upgrade.
 private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -38,15 +48,24 @@ private val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
-fun createDatabase(builderFactory: DatabaseBuilderFactory): AppDatabase {
-    return builderFactory.create()
+/**
+ * Opens the database on this phone.
+ *
+ * @param queryDispatcher the threads that database work runs on; passed in so tests can choose
+ */
+fun createDatabase(
+    builderFactory: DatabaseBuilderFactory,
+    queryDispatcher: CoroutineDispatcher = Dispatchers.IO
+): AppDatabase =
+    builderFactory.create()
         .setDriver(BundledSQLiteDriver())
         .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
-        .setQueryCoroutineContext(Dispatchers.IO)
+        .setQueryCoroutineContext(queryDispatcher)
+        // Only reached when no migration above fits, which a normal upgrade never does.
         .fallbackToDestructiveMigration(true)
         .build()
-}
 
+/** The app's long-lived objects, built once and handed to the view models. */
 class AppGraph(
     val repository: EntryRepository,
     val groups: GroupRepository,
@@ -55,15 +74,27 @@ class AppGraph(
     val logout: LogoutService
 )
 
-/** Builds everything once, off a single database. Both platforms call this at startup. */
-fun createAppGraph(builderFactory: DatabaseBuilderFactory): AppGraph {
+/**
+ * Builds everything once, off a single database. Both platforms call this at startup.
+ *
+ * @param appScope lives as long as the app and is not tied to any screen, so a sync started on
+ *   Home finishes even if Home closes
+ */
+fun createAppGraph(
+    builderFactory: DatabaseBuilderFactory,
+    appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+): AppGraph {
     val database = createDatabase(builderFactory)
     val dao = database.entryDao()
     val authService = AuthService()
     val cloud = SupabaseCloud()
-    val syncService = SyncService(dao, database.groupDao(), cloud, authService::currentUserId)
-    // Not tied to any screen: a sync started on Home must finish even if Home closes.
-    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val syncService = SyncService(
+        entries = dao,
+        groups = database.groupDao(),
+        cloud = cloud,
+        currentUserId = authService::currentUserId,
+        defaultGroupName = { getString(Res.string.group_just_me) }
+    )
 
     val sync = SyncCoordinator(scope = appScope, authState = authService.authState) {
         // Nothing to sync with until someone is signed in.

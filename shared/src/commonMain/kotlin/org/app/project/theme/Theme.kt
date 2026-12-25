@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Rachana R. All rights reserved.
+ *
+ * This file is part of Kimchii.
+ */
+
 package org.app.project.theme
 
 import androidx.compose.material3.MaterialTheme
@@ -18,18 +24,46 @@ import kimchii.shared.generated.resources.figtree_500
 import kimchii.shared.generated.resources.figtree_700
 import org.jetbrains.compose.resources.Font
 
-// Editorial palette
-val Ink = Color(0xFF26215C)        // deep indigo — text, borders
-val InkSoft = Color(0xFF534AB7)    // lighter indigo — secondary text
-val Paper = Color(0xFFF1EFE8)      // warm cream — background
-val Rose = Color(0xFFD4537E)       // accent — food, highlights
-val RosePale = Color(0xFFF4C0D1)   // rose tint — food tag bg
-val RoseText = Color(0xFF993556)   // rose dark enough to read as small text
-val RoseInk = Color(0xFF4B1528)    // text on rose
-val Lime = Color(0xFFC0DD97)       // accent — travel, actions
-val LimeDeep = Color(0xFF27500A)   // dark lime — text on lime
-val Danger = Color(0xFFA32D2D)     // errors, leaving, deleting
-val Hairline = Color(0xFFD3D1C7)   // thin dividers inside cards
+// ---- The palette. Screens use these names and never a colour code of their own. ----
+
+/** Deep indigo: text and borders. */
+val Ink = Color(0xFF26215C)
+
+/** Lighter indigo: secondary text. */
+val InkSoft = Color(0xFF534AB7)
+
+/** Warm cream: the background of every screen. */
+val Paper = Color(0xFFF1EFE8)
+
+/** The accent for food and highlights. */
+val Rose = Color(0xFFD4537E)
+
+/** A rose tint: the background of a food tag. */
+val RosePale = Color(0xFFF4C0D1)
+
+/** A rose dark enough to read as small text. */
+val RoseText = Color(0xFF993556)
+
+/** Text on top of rose. */
+val RoseInk = Color(0xFF4B1528)
+
+/** The accent for travel and for the main actions. */
+val Lime = Color(0xFFC0DD97)
+
+/** Text on top of lime. */
+val LimeDeep = Color(0xFF27500A)
+
+/** Errors, leaving, deleting. */
+val Danger = Color(0xFFA32D2D)
+
+/** Thin dividers inside cards. */
+val Hairline = Color(0xFFD3D1C7)
+
+/** The inside of cards and fields. */
+val CardWhite = Color(0xFFFFFFFF)
+
+/** The hard shadow and outline of the rating stars. */
+val InkBlack = Color(0xFF000000)
 
 private val KimchiiColors = lightColorScheme(
     primary = Ink,
@@ -37,13 +71,14 @@ private val KimchiiColors = lightColorScheme(
     secondary = Rose,
     background = Paper,
     onBackground = Ink,
-    surface = Color(0xFFFFFFFF),
+    surface = CardWhite,
     onSurface = Ink,
 )
 
 /** Bricolage Grotesque, for titles. Everything else is Figtree, which is the app's default font. */
 val LocalTitleFont = staticCompositionLocalOf<FontFamily> { FontFamily.Default }
 
+/** Wraps the whole app: sets the colours and the two fonts that every screen inherits. */
 @Composable
 fun KimchiiTheme(content: @Composable () -> Unit) {
     val titles = FontFamily(
@@ -62,6 +97,7 @@ fun KimchiiTheme(content: @Composable () -> Unit) {
     }
 }
 
+/** A copy of Material's text styles with [font] in place of the default one. */
 private fun Typography.withFont(font: FontFamily) = Typography(
     displayLarge = displayLarge.copy(fontFamily = font),
     displayMedium = displayMedium.copy(fontFamily = font),
@@ -73,10 +109,10 @@ private fun Typography.withFont(font: FontFamily) = Typography(
     titleMedium = titleMedium.copy(fontFamily = font),
     titleSmall = titleSmall.copy(fontFamily = font),
     // Figtree reads better without the extra letter spacing Material adds for Roboto
-    bodyLarge = bodyLarge.copy(fontFamily = font, letterSpacing = bodyLarge.letterSpacing * 0),
-    bodyMedium = bodyMedium.copy(fontFamily = font, letterSpacing = bodyMedium.letterSpacing * 0),
-    bodySmall = bodySmall.copy(fontFamily = font, letterSpacing = bodySmall.letterSpacing * 0),
-    labelLarge = labelLarge.copy(fontFamily = font, letterSpacing = labelLarge.letterSpacing * 0),
-    labelMedium = labelMedium.copy(fontFamily = font, letterSpacing = labelMedium.letterSpacing * 0),
-    labelSmall = labelSmall.copy(fontFamily = font, letterSpacing = labelSmall.letterSpacing * 0),
+    bodyLarge = bodyLarge.copy(fontFamily = font, letterSpacing = TextSizes.TrackingNone),
+    bodyMedium = bodyMedium.copy(fontFamily = font, letterSpacing = TextSizes.TrackingNone),
+    bodySmall = bodySmall.copy(fontFamily = font, letterSpacing = TextSizes.TrackingNone),
+    labelLarge = labelLarge.copy(fontFamily = font, letterSpacing = TextSizes.TrackingNone),
+    labelMedium = labelMedium.copy(fontFamily = font, letterSpacing = TextSizes.TrackingNone),
+    labelSmall = labelSmall.copy(fontFamily = font, letterSpacing = TextSizes.TrackingNone),
 )

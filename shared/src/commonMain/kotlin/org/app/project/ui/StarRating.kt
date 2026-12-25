@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Rachana R. All rights reserved.
+ *
+ * This file is part of Kimchii.
+ */
+
 package org.app.project.ui
 
 import androidx.compose.foundation.Canvas
@@ -14,14 +20,22 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import kimchii.shared.generated.resources.Res
+import kimchii.shared.generated.resources.rating_star
+import kimchii.shared.generated.resources.rating_star_selected
+import org.app.project.theme.CardWhite
+import org.app.project.theme.Dimens
+import org.app.project.theme.InkBlack
+import org.jetbrains.compose.resources.stringResource
 
+/** The best rating a memory can have, and how many stars are drawn. */
 const val MAX_RATING = 5
 
 // Each star leans a little differently so the row looks hand-stamped.
@@ -33,12 +47,16 @@ private val starPoints = listOf(
     12f to 2f, 15f to 8.6f, 22f to 9.4f, 16.8f to 14.2f, 18.3f to 21.4f,
     12f to 17.6f, 5.7f to 21.4f, 7.2f to 14.2f, 2f to 9.4f, 9f to 8.6f
 )
+
+// Both in grid units.
 private const val STAR_STROKE = 2.2f
 private const val STAR_SHADOW_OFFSET = 2.2f
 
 /**
  * A row of [MAX_RATING] tappable stars with a thick black outline.
  * Tapping star N sets the rating to N; tapping the current rating again clears it.
+ *
+ * @param fillColor the colour of the chosen stars; the rest stay white
  */
 @Composable
 fun StarRating(
@@ -46,11 +64,16 @@ fun StarRating(
     onRatingChange: (Int?) -> Unit,
     fillColor: Color,
     modifier: Modifier = Modifier,
-    starSize: Dp = 40.dp
+    starSize: Dp = Dimens.StarSize
 ) {
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(Dimens.StarGap)) {
         for (star in 1..MAX_RATING) {
             val filled = rating != null && star <= rating
+            val description = stringResource(
+                if (filled) Res.string.rating_star_selected else Res.string.rating_star,
+                star,
+                MAX_RATING
+            )
             Canvas(
                 modifier = Modifier
                     .size(starSize)
@@ -60,24 +83,24 @@ fun StarRating(
                         indication = null,
                         role = Role.Button
                     ) { onRatingChange(if (rating == star) null else star) }
-                    .semantics {
-                        contentDescription = "$star of $MAX_RATING stars" + if (filled) ", selected" else ""
-                    }
-            ) {
-                val unit = size.minDimension / STAR_GRID
-                val path = starPath(size)
-                val outline = Stroke(width = STAR_STROKE * unit, join = StrokeJoin.Round)
-
-                // hard black shadow, nudged down and to the right
-                translate(left = STAR_SHADOW_OFFSET * unit, top = STAR_SHADOW_OFFSET * unit) {
-                    drawPath(path, Color.Black)
-                    drawPath(path, Color.Black, style = outline)
-                }
-                drawPath(path, if (filled) fillColor else Color.White)
-                drawPath(path, Color.Black, style = outline)
-            }
+                    .semantics { contentDescription = description }
+            ) { drawStar(if (filled) fillColor else CardWhite) }
         }
     }
+}
+
+/** One star: a hard black shadow nudged down and to the right, then the star itself on top. */
+private fun DrawScope.drawStar(fill: Color) {
+    val unit = size.minDimension / STAR_GRID
+    val path = starPath(size)
+    val outline = Stroke(width = STAR_STROKE * unit, join = StrokeJoin.Round)
+
+    translate(left = STAR_SHADOW_OFFSET * unit, top = STAR_SHADOW_OFFSET * unit) {
+        drawPath(path, InkBlack)
+        drawPath(path, InkBlack, style = outline)
+    }
+    drawPath(path, fill)
+    drawPath(path, InkBlack, style = outline)
 }
 
 private fun starPath(size: Size): Path {

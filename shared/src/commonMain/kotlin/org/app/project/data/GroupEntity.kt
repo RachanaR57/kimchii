@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Rachana R. All rights reserved.
+ *
+ * This file is part of Kimchii.
+ */
+
 package org.app.project.data
 
 import androidx.room.Entity
@@ -16,6 +22,7 @@ data class GroupEntity(
     val pulledUpTo: Long
 )
 
+/** One person in one of the user's groups. [name] is empty when the server sent none. */
 @Entity(tableName = "group_members", primaryKeys = ["groupId", "userId"])
 data class GroupMemberEntity(
     val groupId: String,
@@ -35,5 +42,6 @@ data class GroupSummary(
     val entryCount: Int
 )
 
+// The two roles, spelled as the server stores them.
 const val ROLE_OWNER = "owner"
 const val ROLE_MEMBER = "member"

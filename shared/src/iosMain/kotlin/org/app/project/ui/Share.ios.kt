@@ -1,9 +1,16 @@
+/*
+ * Copyright (c) 2026 Rachana R. All rights reserved.
+ *
+ * This file is part of Kimchii.
+ */
+
 package org.app.project.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.uikit.LocalUIViewController
 import platform.UIKit.UIActivityViewController
+import platform.UIKit.UIPasteboard
 import platform.UIKit.popoverPresentationController
 
 @Composable
@@ -17,4 +24,9 @@ actual fun rememberShareText(): (String) -> Unit {
             screen.presentViewController(sheet, animated = true, completion = null)
         }
     }
+}
+
+@Composable
+actual fun rememberCopyText(): (String) -> Unit = remember {
+    { text -> UIPasteboard.generalPasteboard.string = text }
 }

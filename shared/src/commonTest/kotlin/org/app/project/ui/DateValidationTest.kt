@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Rachana R. All rights reserved.
+ *
+ * This file is part of Kimchii.
+ */
+
 package org.app.project.ui
 
 import kotlin.test.Test
@@ -7,6 +13,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class DateValidationTest {
+
+    private val months = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
     @Test
     fun acceptsRealIsoDates() {
@@ -52,8 +60,8 @@ class DateValidationTest {
 
     @Test
     fun formatsDatesForDisplay() {
-        assertEquals("6 Nov 2026", formatDisplayDate("2026-11-06"))
-        assertEquals("29 Feb 2024", formatDisplayDate("2024-02-29"))
-        assertEquals("not a date", formatDisplayDate("not a date"))
+        assertEquals("6 Nov 2026", formatDisplayDate("2026-11-06", months))
+        assertEquals("29 Feb 2024", formatDisplayDate("2024-02-29", months))
+        assertEquals("not a date", formatDisplayDate("not a date", months))
     }
 }

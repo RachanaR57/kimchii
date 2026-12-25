@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Rachana R. All rights reserved.
+ *
+ * This file is part of Kimchii.
+ */
+
 package org.app.project.data
 
 import androidx.room.Room
@@ -21,6 +27,11 @@ import kotlin.test.assertTrue
  * runs on the iOS simulator: the bundled SQLite isn't available to Android's desktop tests.
  */
 class GroupSyncTest {
+
+    private companion object {
+        /** The name the app gives the group it makes for someone's older memories. */
+        const val JUST_ME = "Just me"
+    }
 
     private class FakeServer {
         val groups = mutableMapOf<String, GroupRow>()
@@ -80,7 +91,7 @@ class GroupSyncTest {
         val db = Room.inMemoryDatabaseBuilder<AppDatabase>().setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.Default).build()
         val cloud = FakeCloud(server, user)
-        val service = SyncService(db.entryDao(), db.groupDao(), cloud) { user }
+        val service = SyncService(db.entryDao(), db.groupDao(), cloud, { user }, { JUST_ME })
         val coordinator = SyncCoordinator(CoroutineScope(Dispatchers.Default), MutableStateFlow(AuthState.Loading)) { service.sync(profile) }
         val groups = GroupRepository(db.groupDao(), db.entryDao(), cloud, service, coordinator, { user }, { profile })
         val memories = EntryRepositoryImpl(db.entryDao())
@@ -225,7 +236,7 @@ class GroupSyncTest {
         rachana.groups.create("g1", "Friday Beats", "Rachana"); rachana.sync()
         rachana.add("a", "g1")
         server.online = false
-        assertFailsWith<IllegalStateException> { rachana.groups.leave("g1") }
+        assertFailsWith<UserFacingException> { rachana.groups.leave("g1") }
         assertEquals(setOf("a"), rachana.ids("g1"))
     }
 

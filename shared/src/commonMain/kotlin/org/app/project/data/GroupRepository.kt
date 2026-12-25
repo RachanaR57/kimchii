@@ -1,5 +1,14 @@
+/*
+ * Copyright (c) 2026 Rachana R. All rights reserved.
+ *
+ * This file is part of Kimchii.
+ */
+
 package org.app.project.data
 
+import kimchii.shared.generated.resources.Res
+import kimchii.shared.generated.resources.error_sign_in_again
+import kimchii.shared.generated.resources.error_unsynced_before_leaving
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -21,30 +30,50 @@ class GroupRepository(
     private val currentUserId: () -> String?,
     private val currentProfile: () -> Profile?
 ) {
+    /** The user's groups, in name order, updating as they change. */
     val groups: Flow<List<Group>> = groupDao.observeGroups().map { list ->
-        list.map {
-            Group(it.id, it.name, it.role == ROLE_OWNER, it.myName, it.isActive, it.memberCount, it.entryCount)
+        list.map { row ->
+            Group(
+                id = row.id,
+                name = row.name,
+                isOwner = row.role == ROLE_OWNER,
+                myName = row.myName,
+                isActive = row.isActive,
+                memberCount = row.memberCount,
+                entryCount = row.entryCount
+            )
         }
     }
 
+    /** How many groups the server says the user has, or null until it has been asked. */
     val groupsInCloud: StateFlow<Int?> = syncService.groupsInCloud
 
-    val hasUngrouped: Flow<Boolean> = entryDao.observeUngroupedCount().map { it > 0 }
+    /** True while memories saved before groups existed are still waiting for a group. */
+    val hasUngrouped: Flow<Boolean> = entryDao.observeUngroupedCount().map { count -> count > 0 }
 
+    /** The people in a group, owner first. */
     fun members(groupId: String): Flow<List<GroupMember>> =
         combine(groupDao.observeMembers(groupId), groups) { members, groups ->
             val myName = groups.find { it.id == groupId }?.myName
             val me = currentUserId()
-            members.map {
-                val isMe = it.userId == me
-                GroupMember(it.userId, if (isMe) myName ?: it.name else it.name, it.role == ROLE_OWNER, isMe)
+            members.map { member ->
+                val isMe = member.userId == me
+                GroupMember(
+                    userId = member.userId,
+                    // The user's own name comes from this phone, which knows it before the server does.
+                    name = if (isMe) myName ?: member.name else member.name,
+                    isOwner = member.role == ROLE_OWNER,
+                    isMe = isMe
+                )
             }
         }
 
+    /** Chooses the group that Home shows. Remembered on this phone only. */
     suspend fun setActive(groupId: String) = groupDao.setActive(groupId)
 
     // Syncing is paused around these, so a sync that read the old list of groups can't overwrite the new one.
 
+    /** Makes a group and opens it. [id] is chosen by the caller so that trying twice makes one group. */
     suspend fun create(id: String, name: String, myName: String) {
         sync.whilePaused {
             cloud.createGroup(id, name.trim(), myName.trim())
@@ -56,15 +85,17 @@ class GroupRepository(
     /** False if the code is wrong or has expired. */
     suspend fun join(code: String, myName: String): Boolean {
         val joined = sync.whilePaused {
-            cloud.joinGroup(code, myName.trim())?.also { refreshAndOpen(it) }
+            cloud.joinGroup(code, myName.trim())?.also { groupId -> refreshAndOpen(groupId) }
         }
         if (joined != null) sync.requestSync()
         return joined != null
     }
 
+    /** The group's invite code. With [renew], a new one that replaces the old. */
     suspend fun invite(groupId: String, renew: Boolean): Invite =
-        cloud.invite(groupId, renew).let { Invite(it.code, it.expiresAt) }
+        cloud.invite(groupId, renew).let { row -> Invite(row.code, row.expiresAt) }
 
+    /** Takes someone out of a group. Only its owner can. */
     suspend fun removeMember(groupId: String, userId: String) {
         sync.whilePaused {
             cloud.removeMember(groupId, userId)
@@ -76,8 +107,9 @@ class GroupRepository(
     suspend fun leave(groupId: String) {
         if (entryDao.countUnsynced(groupId) > 0) sync.syncNow()
         sync.whilePaused {
-            check(entryDao.countUnsynced(groupId) == 0) {
-                "Some memories here haven't synced yet. Try again when you're online."
+            // Leaving deletes the group's memories from this phone, so nothing unsaved may be left.
+            if (entryDao.countUnsynced(groupId) > 0) {
+                throw UserFacingException(Res.string.error_unsynced_before_leaving)
             }
             cloud.leaveGroup(groupId)
             entryDao.deleteGroupEntries(groupId)
@@ -91,6 +123,7 @@ class GroupRepository(
     }
 
     private suspend fun refresh() {
-        syncService.refreshGroups(currentProfile() ?: error("Sign in again"))
+        val profile = currentProfile() ?: throw UserFacingException(Res.string.error_sign_in_again)
+        syncService.refreshGroups(profile)
     }
 }

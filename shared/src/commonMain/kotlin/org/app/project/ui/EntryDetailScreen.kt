@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Rachana R. All rights reserved.
+ *
+ * This file is part of Kimchii.
+ */
+
 package org.app.project.ui
 
 import androidx.compose.foundation.background
@@ -10,7 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -22,23 +28,38 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.statusBarsPadding
+import kimchii.shared.generated.resources.Res
+import kimchii.shared.generated.resources.action_cancel
+import kimchii.shared.generated.resources.action_delete
+import kimchii.shared.generated.resources.action_edit
+import kimchii.shared.generated.resources.action_save
+import kimchii.shared.generated.resources.entry_editing
+import kimchii.shared.generated.resources.entry_label_notes
+import kimchii.shared.generated.resources.entry_label_rating
+import kimchii.shared.generated.resources.entry_missing
+import kimchii.shared.generated.resources.entry_notes
+import kimchii.shared.generated.resources.entry_place_and_date
+import kimchii.shared.generated.resources.entry_stat_added_by
+import kimchii.shared.generated.resources.entry_stat_dishes
+import kimchii.shared.generated.resources.entry_stat_rating
+import kimchii.shared.generated.resources.rating_out_of
+import kimchii.shared.generated.resources.status_loading
 import org.app.project.model.Entry
 import org.app.project.model.EntryType
+import org.app.project.model.nowMillis
 import org.app.project.presentation.EntryListViewModel
+import org.app.project.theme.CardWhite
+import org.app.project.theme.Dimens
 import org.app.project.theme.Ink
 import org.app.project.theme.InkSoft
 import org.app.project.theme.Lime
 import org.app.project.theme.Paper
 import org.app.project.theme.RosePale
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
+import org.app.project.theme.TextSizes
+import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalTime::class)
+/** One memory in full. The same screen turns into a small editor for its rating and notes. */
 @Composable
 fun EntryDetailScreen(
     entryId: String,
@@ -46,17 +67,14 @@ fun EntryDetailScreen(
     onBack: () -> Unit
 ) {
     var entry by remember { mutableStateOf<Entry?>(null) }
-    var editing by remember { mutableStateOf(false) }
-    var notesText by remember { mutableStateOf("") }
-    var editRating by remember { mutableStateOf<Int?>(null) }
     var loadFinished by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
 
     LaunchedEffect(entryId) {
-        val loaded = viewModel.getEntry(entryId)
-        entry = loaded
-        notesText = loaded?.notes ?: ""
-        editRating = loaded?.rating?.coerceIn(1, MAX_RATING)
-        loadFinished = true
+        viewModel.entry(entryId).collect { loaded ->
+            entry = loaded
+            loadFinished = true
+        }
     }
 
     Column(
@@ -64,114 +82,148 @@ fun EntryDetailScreen(
             .fillMaxSize()
             .background(Paper)
             .statusBarsPadding()
-            .padding(16.dp)
+            .padding(Dimens.ScreenPadding)
     ) {
         BackButton(onBack)
 
-        val e = entry
-        if (e == null) {
-            Spacer(Modifier.height(24.dp))
-            Text(if (loadFinished) "This memory no longer exists." else "Loading…", color = InkSoft)
-        } else if (editing) {
-            Spacer(Modifier.height(16.dp))
-            Title("Editing: ${e.city}", size = 20.sp)
-            Spacer(Modifier.height(16.dp))
-            SectionLabel("RATING")
-            Spacer(Modifier.height(10.dp))
-            StarRating(
-                rating = editRating,
-                onRatingChange = { editRating = it },
-                fillColor = if (e.type == EntryType.FOOD) RosePale else Lime
-            )
-            Spacer(Modifier.height(18.dp))
-            OutlinedTextField(
-                value = notesText,
-                onValueChange = { notesText = it },
-                label = { Text("Notes") },
-                shape = RoundedCornerShape(4.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(
-                    onClick = {
-                        val now = Clock.System.now().toEpochMilliseconds()
-                        val updated = e.copy(
-                            rating = editRating,
-                            notes = notesText.trim().ifBlank { null },
-                            updatedAt = now
-                        )
-                        viewModel.updateEntry(updated)
-                        entry = updated
-                        editing = false
-                    },
-                    shape = RoundedCornerShape(4.dp)
-                ) { Text("Save") }
-                OutlinedButton(
-                    onClick = { editing = false },
-                    shape = RoundedCornerShape(4.dp)
-                ) { Text("Cancel", color = Ink) }
+        val current = entry
+        when {
+            current == null -> {
+                Spacer(Modifier.height(Dimens.SpaceXxl))
+                Text(
+                    stringResource(if (loadFinished) Res.string.entry_missing else Res.string.status_loading),
+                    color = InkSoft
+                )
             }
-        } else {
-            Spacer(Modifier.height(16.dp))
-            TypeTag(isFood = e.type == EntryType.FOOD)
-            Spacer(Modifier.height(12.dp))
-            Title(e.restaurantName ?: e.title ?: e.city, size = 26.sp)
-            Spacer(Modifier.height(4.dp))
-            Text("${e.city}, ${e.country} · ${formatDisplayDate(e.date)}", fontSize = 13.sp, color = InkSoft)
-
-            Spacer(Modifier.height(16.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, Ink, RoundedCornerShape(4.dp))
-                    .padding(14.dp),
-                horizontalArrangement = Arrangement.spacedBy(28.dp)
-            ) {
-                e.rating?.let { DetailStat("Rating", "$it / $MAX_RATING") }
-                e.dishes?.let { DetailStat("Dishes", it) }
-                DetailStat("Added by", e.createdBy)
-            }
-
-            e.notes?.let {
-                Spacer(Modifier.height(16.dp))
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(2.dp, Ink, RoundedCornerShape(4.dp))
-                        .background(Color.White, RoundedCornerShape(4.dp))
-                        .padding(14.dp)
-                ) {
-                    SectionLabel("NOTES")
-                    Spacer(Modifier.height(5.dp))
-                    Text(it, fontSize = 14.sp, color = Ink)
+            editing -> EntryEditor(
+                entry = current,
+                onSave = { updated ->
+                    viewModel.updateEntry(updated)
+                    entry = updated
+                    editing = false
+                },
+                onCancel = { editing = false }
+            )
+            else -> EntryView(
+                entry = current,
+                onEdit = { editing = true },
+                onDelete = {
+                    viewModel.deleteEntry(current.id)
+                    onBack()
                 }
-            }
-
-            Spacer(Modifier.height(24.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(
-                    onClick = {
-                        notesText = e.notes ?: ""
-                        editRating = e.rating?.coerceIn(1, MAX_RATING)
-                        editing = true
-                    },
-                    shape = RoundedCornerShape(4.dp)
-                ) { Text("Edit", color = Ink) }
-                Button(
-                    onClick = { viewModel.deleteEntry(e.id); onBack() },
-                    shape = RoundedCornerShape(4.dp)
-                ) { Text("Delete") }
-            }
+            )
         }
     }
 }
 
+/** The colour that belongs to a kind of memory: rose for food, lime for travel. */
+internal fun EntryType.color() = if (this == EntryType.FOOD) RosePale else Lime
+
+/** Reading a memory: what, where, when, how good, and the notes. */
+@Composable
+private fun EntryView(entry: Entry, onEdit: () -> Unit, onDelete: () -> Unit) {
+    Spacer(Modifier.height(Dimens.SpaceLg))
+    TypeTag(isFood = entry.type == EntryType.FOOD)
+    Spacer(Modifier.height(Dimens.SpaceMd))
+    Title(entry.headline, size = TextSizes.TitleDetail)
+    Spacer(Modifier.height(Dimens.SpaceXs))
+    Text(
+        stringResource(Res.string.entry_place_and_date, entry.city, entry.country, displayDate(entry.date)),
+        fontSize = TextSizes.BodySmall,
+        color = InkSoft
+    )
+
+    Spacer(Modifier.height(Dimens.SpaceLg))
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(Dimens.BorderThin, Ink, CardShape)
+            .padding(Dimens.CardPadding),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.StatGap)
+    ) {
+        entry.rating?.let { rating ->
+            DetailStat(
+                stringResource(Res.string.entry_stat_rating),
+                stringResource(Res.string.rating_out_of, rating, MAX_RATING)
+            )
+        }
+        entry.dishes?.let { dishes -> DetailStat(stringResource(Res.string.entry_stat_dishes), dishes) }
+        DetailStat(stringResource(Res.string.entry_stat_added_by), entry.createdBy)
+    }
+
+    entry.notes?.let { notes ->
+        Spacer(Modifier.height(Dimens.SpaceLg))
+        NotesCard(notes)
+    }
+
+    Spacer(Modifier.height(Dimens.SpaceXxl))
+    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
+        OutlinedButton(onClick = onEdit, shape = CardShape) {
+            Text(stringResource(Res.string.action_edit), color = Ink)
+        }
+        Button(onClick = onDelete, shape = CardShape) { Text(stringResource(Res.string.action_delete)) }
+    }
+}
+
+@Composable
+private fun NotesCard(notes: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(Dimens.BorderThick, Ink, CardShape)
+            .background(CardWhite, CardShape)
+            .padding(Dimens.CardPadding)
+    ) {
+        SectionLabel(stringResource(Res.string.entry_label_notes))
+        Spacer(Modifier.height(Dimens.NotesLabelGap))
+        Text(notes, fontSize = TextSizes.Body, color = Ink)
+    }
+}
+
+/** A small label with a value under it. */
 @Composable
 private fun DetailStat(label: String, value: String) {
     Column {
-        Text(label, fontSize = 10.sp, color = InkSoft, letterSpacing = 0.5.sp)
-        Spacer(Modifier.height(2.dp))
-        Text(value, fontSize = 14.sp, color = Ink, fontWeight = FontWeight.Medium)
+        Text(label, fontSize = TextSizes.Tiny, color = InkSoft, letterSpacing = TextSizes.TrackingStat)
+        Spacer(Modifier.height(Dimens.SpaceXxs))
+        Text(value, fontSize = TextSizes.Body, color = Ink, fontWeight = FontWeight.Medium)
+    }
+}
+
+/**
+ * Changing a memory's rating and notes. Nothing is saved until Save is pressed;
+ * [onSave] then gets a copy of [entry] with the changes and a new "last changed" time.
+ */
+@Composable
+private fun EntryEditor(entry: Entry, onSave: (Entry) -> Unit, onCancel: () -> Unit) {
+    var notes by remember(entry.id) { mutableStateOf(entry.notes.orEmpty()) }
+    // Ratings saved by older versions may be out of range; bring them into 1..MAX_RATING.
+    var rating by remember(entry.id) { mutableStateOf(entry.rating?.coerceIn(1, MAX_RATING)) }
+
+    Spacer(Modifier.height(Dimens.SpaceLg))
+    Title(stringResource(Res.string.entry_editing, entry.city), size = TextSizes.TitleDialog)
+    Spacer(Modifier.height(Dimens.SpaceLg))
+    SectionLabel(stringResource(Res.string.entry_label_rating))
+    Spacer(Modifier.height(Dimens.ItemGap))
+    StarRating(rating = rating, onRatingChange = { rating = it }, fillColor = entry.type.color())
+    Spacer(Modifier.height(Dimens.FormBlockGap))
+    OutlinedTextField(
+        value = notes,
+        onValueChange = { notes = it },
+        label = { Text(stringResource(Res.string.entry_notes)) },
+        shape = CardShape,
+        modifier = Modifier.fillMaxWidth()
+    )
+    Spacer(Modifier.height(Dimens.SpaceLg))
+    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
+        Button(
+            onClick = {
+                onSave(entry.copy(rating = rating, notes = notes.trim().ifBlank { null }, updatedAt = nowMillis()))
+            },
+            shape = CardShape
+        ) { Text(stringResource(Res.string.action_save)) }
+        OutlinedButton(onClick = onCancel, shape = CardShape) {
+            Text(stringResource(Res.string.action_cancel), color = Ink)
+        }
     }
 }

@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Rachana R. All rights reserved.
+ *
+ * This file is part of Kimchii.
+ */
+
 package org.app.project.presentation
 
 import androidx.lifecycle.ViewModel
@@ -5,36 +11,44 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.app.project.data.GroupRepository
-import org.app.project.data.JUST_ME
 import org.app.project.data.SyncCoordinator
 import org.app.project.data.SyncStatus
 import org.app.project.data.toUserMessage
 import org.app.project.model.Group
 import org.app.project.model.GroupMember
 import org.app.project.model.Invite
+import org.app.project.model.UiText
 import kotlin.uuid.Uuid
 
 /** What to show right after signing in. */
 sealed interface HomeState {
     /** The cloud hasn't said yet which groups there are. [problem] is set if asking failed. */
-    data class Loading(val problem: String?) : HomeState
+    data class Loading(val problem: UiText?) : HomeState
+
+    /** The user is in no group yet and has to start or join one. */
     data object NoGroups : HomeState
+
+    /** There is something to show: the list of memories. */
     data object Ready : HomeState
 }
 
+/** An invite code together with the id of the group it opens. */
+data class GroupInvite(val groupId: String, val invite: Invite)
+
+/** The user's groups: which exist, which is open, and creating, joining, inviting and leaving. */
 class GroupViewModel(
     private val repository: GroupRepository,
     private val sync: SyncCoordinator
 ) : ViewModel() {
 
     val groups: StateFlow<List<Group>> =
-        repository.groups.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        repository.groups.stateIn(viewModelScope, WhileScreenIsShown, emptyList())
 
     val home: StateFlow<HomeState> =
         combine(
@@ -46,20 +60,22 @@ class GroupViewModel(
                 inCloud == 0 -> HomeState.NoGroups
                 else -> HomeState.Loading((status as? SyncStatus.Failed)?.reason)
             }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeState.Loading(null))
+        }.stateIn(viewModelScope, WhileScreenIsShown, HomeState.Loading(null))
 
+    /** True while a request is on its way, so buttons can't be pressed twice. */
     private val _busy = MutableStateFlow(false)
-    val busy: StateFlow<Boolean> = _busy
+    val busy: StateFlow<Boolean> = _busy.asStateFlow()
 
-    private val _error = MutableStateFlow<String?>(null)
-    val error: StateFlow<String?> = _error
+    private val _error = MutableStateFlow<UiText?>(null)
+    val error: StateFlow<UiText?> = _error.asStateFlow()
 
+    /** True after the server turned down the invite code that was typed. */
     private val _codeRejected = MutableStateFlow(false)
-    val codeRejected: StateFlow<Boolean> = _codeRejected
+    val codeRejected: StateFlow<Boolean> = _codeRejected.asStateFlow()
 
-    /** The last invite fetched, with the id of the group it belongs to. */
-    private val _invite = MutableStateFlow<Pair<String, Invite>?>(null)
-    val invite: StateFlow<Pair<String, Invite>?> = _invite
+    /** The last invite fetched. */
+    private val _invite = MutableStateFlow<GroupInvite?>(null)
+    val invite: StateFlow<GroupInvite?> = _invite.asStateFlow()
 
     fun members(groupId: String): Flow<List<GroupMember>> = repository.members(groupId)
 
@@ -69,26 +85,31 @@ class GroupViewModel(
         viewModelScope.launch { repository.setActive(groupId) }
     }
 
-    fun create(id: String, name: String, myName: String, onDone: () -> Unit) = run {
+    /** @param id chosen by the screen once per visit, so pressing twice can't make two groups */
+    fun create(id: String, name: String, myName: String, onDone: () -> Unit) = launchBusy {
         repository.create(id, name, myName)
         onDone()
     }
 
-    fun startJustMe(myName: String) = run {
-        repository.create(Uuid.random().toString(), JUST_ME, myName)
+    /** Makes the private group for someone who only wants to log for themselves. */
+    fun startJustMe(groupName: String, myName: String) = launchBusy {
+        repository.create(Uuid.random().toString(), groupName, myName)
     }
 
-    fun join(code: String, myName: String, onDone: () -> Unit) = run {
+    fun join(code: String, myName: String, onDone: () -> Unit) = launchBusy {
         if (repository.join(code, myName)) onDone() else _codeRejected.value = true
     }
 
-    fun loadInvite(groupId: String, renew: Boolean = false) = run {
-        _invite.value = groupId to repository.invite(groupId, renew)
+    /** @param renew true to replace the current code with a new one */
+    fun loadInvite(groupId: String, renew: Boolean = false) = launchBusy {
+        _invite.value = GroupInvite(groupId, repository.invite(groupId, renew))
     }
 
-    fun removeMember(groupId: String, userId: String) = run { repository.removeMember(groupId, userId) }
+    fun removeMember(groupId: String, userId: String) = launchBusy {
+        repository.removeMember(groupId, userId)
+    }
 
-    fun leave(groupId: String, onDone: () -> Unit) = run {
+    fun leave(groupId: String, onDone: () -> Unit) = launchBusy {
         repository.leave(groupId)
         onDone()
     }
@@ -98,7 +119,8 @@ class GroupViewModel(
         _codeRejected.value = false
     }
 
-    private fun run(block: suspend () -> Unit) {
+    /** Runs [block] with [busy] on, and turns anything it throws into [error]. One at a time. */
+    private fun launchBusy(block: suspend () -> Unit) {
         if (_busy.value) return
         clearMessages()
         _busy.value = true

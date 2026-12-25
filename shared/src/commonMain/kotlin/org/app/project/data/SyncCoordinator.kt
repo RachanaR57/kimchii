@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Rachana R. All rights reserved.
+ *
+ * This file is part of Kimchii.
+ */
+
 package org.app.project.data
 
 import kotlinx.coroutines.CancellationException
@@ -8,15 +14,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.app.project.model.UiText
 
 /** What the last sync is doing, so the UI can show it. */
 sealed interface SyncStatus {
     data object Idle : SyncStatus
     data object Syncing : SyncStatus
-    data class Failed(val reason: String) : SyncStatus
+    data class Failed(val reason: UiText) : SyncStatus
 }
 
 /**
@@ -46,7 +54,7 @@ class SyncCoordinator(
     init {
         // The single worker: takes one request at a time and runs a sync for it.
         scope.launch {
-            for (request in requests) syncNow()
+            requests.receiveAsFlow().collect { syncNow() }
         }
         // Sync as soon as the user is signed in.
         scope.launch {

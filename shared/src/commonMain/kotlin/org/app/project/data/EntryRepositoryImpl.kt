@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Rachana R. All rights reserved.
+ *
+ * This file is part of Kimchii.
+ */
+
 package org.app.project.data
 
 import kotlinx.coroutines.flow.Flow
@@ -5,12 +11,9 @@ import kotlinx.coroutines.flow.map
 import org.app.project.model.Entry
 import org.app.project.model.EntryStatus
 import org.app.project.model.EntryType
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
+import org.app.project.model.nowMillis
 
-@OptIn(ExperimentalTime::class)
-private fun nowMillis(): Long = Clock.System.now().toEpochMilliseconds()
-
+/** [EntryRepository] backed by the database on this phone. */
 class EntryRepositoryImpl(
     private val dao: EntryDao
 ) : EntryRepository {
@@ -37,6 +40,7 @@ class EntryRepositoryImpl(
         dao.softDelete(id = id, updatedAt = nowMillis())
 }
 
+/** The stored shape of a memory, turned into the one the screens use. */
 private fun EntryEntity.toDomain(): Entry = Entry(
     id = id,
     groupId = groupId,

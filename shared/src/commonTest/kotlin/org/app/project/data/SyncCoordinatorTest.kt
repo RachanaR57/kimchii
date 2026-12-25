@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Rachana R. All rights reserved.
+ *
+ * This file is part of Kimchii.
+ */
+
 package org.app.project.data
 
 import kotlinx.coroutines.CompletableDeferred
@@ -5,6 +11,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.app.project.model.UiText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -46,7 +53,7 @@ class SyncCoordinatorTest {
         coordinator.requestSync()
         runCurrent()
         val failed = assertIs<SyncStatus.Failed>(coordinator.status.value)
-        assertEquals("no connection", failed.reason)
+        assertEquals(UiText.Plain("no connection"), failed.reason)
 
         shouldFail = false
         coordinator.requestSync()

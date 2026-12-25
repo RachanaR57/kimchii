@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (c) 2026 Rachana R. All rights reserved.
+
+  This file is part of Kimchii.
+
+  Every piece of text the app shows, shared by Android and iOS.
+  In code a string is read with stringResource(Res.string.its_name).
+  %1$s and %1$d are blanks that the code fills in (s = text, d = whole number).
+-->
+<resources>
+
+    <!-- ===== Shared by many screens ===== -->
+    <string name="app_name">Kimchii</string>
+    <string name="brand_initial">K</string>
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_close">Close</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_done">Done</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_leave">Leave</string>
+    <string name="action_ok">OK</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_save">Save</string>
+    <string name="action_try_again">Try again</string>
+    <string name="status_loading">Loading…</string>
+    <string name="status_one_moment">One moment…</string>
+
+    <!-- ===== Problems ===== -->
+    <string name="error_no_connection">Can't reach the server. Check your connection and try again.</string>
+    <string name="error_unknown">Something went wrong</string>
+    <string name="error_sign_in_again">Sign in again</string>
+    <string name="error_unsynced_before_leaving">Some memories here haven't synced yet. Try again when you're online.</string>
+    <string name="error_nickname_missing">Choose a nickname</string>
+
+    <!-- ===== Signing in ===== -->
+    <string name="auth_tagline_sign_in">Welcome back</string>
+    <string name="auth_tagline_sign_up">Start your archive</string>
+    <string name="auth_email">Email</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_sign_in">Sign in</string>
+    <string name="auth_create_account">Create account</string>
+    <string name="auth_switch_to_sign_in">Already have an account? Sign in</string>
+    <string name="auth_switch_to_sign_up">New here? Create an account</string>
+    <string name="auth_confirm_email">Check your email to confirm your account, then sign in.</string>
+
+    <!-- ===== Profile ===== -->
+    <string name="profile_title">Profile</string>
+    <string name="profile_nickname">Nickname</string>
+    <string name="profile_nickname_hint">Shown next to the memories you add</string>
+    <string name="profile_save_nickname">Save nickname</string>
+    <string name="profile_log_out">Log out</string>
+    <string name="profile_log_out_anyway">Log out anyway</string>
+    <string name="profile_stay_logged_in">Stay logged in</string>
+    <plurals name="profile_unsynced_warning">
+        <item quantity="one">%1$d change hasn't synced yet. Logging out now deletes it for good.</item>
+        <item quantity="other">%1$d changes haven't synced yet. Logging out now deletes them for good.</item>
+    </plurals>
+
+    <!-- ===== Dates and ratings ===== -->
+    <string-array name="month_names_short">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Aug</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dec</item>
+    </string-array>
+    <!-- What a screen reader says for one star: 3 of 5 stars -->
+    <string name="rating_star">%1$d of %2$d stars</string>
+    <string name="rating_star_selected">%1$d of %2$d stars, selected</string>
+    <string name="rating_out_of">%1$d / %2$d</string>
+
+    <!-- ===== Home ===== -->
+    <string name="home_title">Memories</string>
+    <string name="home_default_group">My memories</string>
+    <string name="home_switch_group">Switch group</string>
+    <string name="home_search_hint">a dish · a city · anything…</string>
+    <string name="home_empty">Nothing here yet. Tap + Log to add the first memory.</string>
+    <string name="home_no_results">No memory mentions that.</string>
+    <string name="home_log">+ Log</string>
+    <string name="home_sync_failed">Couldn't sync. Your memories are safe on this phone.</string>
+
+    <!-- ===== One memory ===== -->
+    <string name="entry_tag_food">FOOD</string>
+    <string name="entry_tag_travel">TRAVEL</string>
+    <string name="entry_added_by_you">Added by you</string>
+    <string name="entry_added_by">Added by %1$s</string>
+    <!-- city · notes -->
+    <string name="entry_city_and_notes">%1$s · %2$s</string>
+    <!-- city, country · date -->
+    <string name="entry_place_and_date">%1$s, %2$s · %3$s</string>
+    <string name="entry_missing">This memory no longer exists.</string>
+    <string name="entry_editing">Editing: %1$s</string>
+    <string name="entry_label_rating">RATING</string>
+    <string name="entry_label_notes">NOTES</string>
+    <string name="entry_notes">Notes</string>
+    <string name="entry_stat_rating">Rating</string>
+    <string name="entry_stat_dishes">Dishes</string>
+    <string name="entry_stat_added_by">Added by</string>
+
+    <!-- ===== Adding a memory ===== -->
+    <string name="form_title">New memory</string>
+    <string name="form_type_food">Food</string>
+    <string name="form_type_travel">Travel</string>
+    <string name="form_label_saving_to">SAVING TO</string>
+    <string name="form_label_essentials">THE THREE ESSENTIALS</string>
+    <string name="form_label_rating">HOW WAS IT</string>
+    <string name="form_country">Country</string>
+    <string name="form_country_no_match">No country matches that</string>
+    <string name="form_country_pick">Pick a country from the list</string>
+    <string name="form_city">City</string>
+    <string name="form_city_been_here">been here</string>
+    <string name="form_date">Date</string>
+    <string name="form_pick_date">Pick a date</string>
+    <string name="form_notes_optional">Notes (optional)</string>
+    <string name="form_save">Save this memory</string>
+
+    <!-- ===== Groups: shared pieces ===== -->
+    <!-- The group made for someone who only wants to log for themselves. Saved as that group's name. -->
+    <string name="group_just_me">Just me</string>
+    <string name="group_create">Create a group</string>
+    <string name="group_join_with_code">Join with a code</string>
+    <string name="group_label_my_name">YOUR NAME IN THIS GROUP</string>
+    <string name="group_my_name_hint">Shown next to what you add</string>
+    <string name="group_label_invite_code">INVITE CODE</string>
+    <plurals name="group_people">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d people</item>
+    </plurals>
+    <plurals name="group_memories">
+        <item quantity="one">%1$d memory</item>
+        <item quantity="other">%1$d memories</item>
+    </plurals>
+    <!-- 3 people · 12 memories -->
+    <string name="group_summary">%1$s · %2$s</string>
+
+    <!-- ===== Groups: switching ===== -->
+    <string name="switcher_label">YOUR GROUPS</string>
+    <string name="switcher_tag_active">ACTIVE</string>
+    <string name="switcher_show_invite_code">Show invite code for %1$s</string>
+    <string name="switcher_members_of">Members of %1$s</string>
+
+    <!-- ===== Groups: before there is one ===== -->
+    <string name="start_opening">Opening your memories…</string>
+    <string name="start_failed_title">Couldn't open your groups</string>
+    <string name="start_title">Who do you explore with?</string>
+    <string name="start_body">Memories live in a group, so everyone in it sees the same list.</string>
+    <string name="start_create_title">Start a group</string>
+    <string name="start_create_subtitle">For you and a partner, friends or family</string>
+    <string name="start_join_subtitle">Someone already invited you</string>
+    <string name="start_just_me">Just me for now</string>
+    <string name="start_just_me_hint">You get a private group of your own. Invite people to it later.</string>
+
+    <!-- ===== Groups: creating ===== -->
+    <string name="create_title">New group</string>
+    <string name="create_label_name">NAME IT</string>
+    <string name="create_name">Group name</string>
+    <string name="create_name_hint">Something everyone in it will recognise.</string>
+    <string name="create_stamp_note">This stamp marks the group across the app. It is made from the name.</string>
+    <string name="create_next_hint">Next you get an invite code to share.</string>
+    <string name="create_button">Create group</string>
+
+    <!-- ===== Groups: inviting ===== -->
+    <string name="invite_title">Invite to %1$s</string>
+    <string name="invite_body">Send this code. They open Kimchii, choose Join with a code, and type it in.</string>
+    <string name="invite_loading">Getting a code…</string>
+    <string name="invite_loading_description">Loading invite code</string>
+    <!-- Read out by a screen reader, one character at a time -->
+    <string name="invite_code_description">Invite code: %1$s</string>
+    <string name="invite_expiry">Works until %1$s. Make a new code any time, and the old one stops working.</string>
+    <string name="invite_copy">Copy code</string>
+    <string name="invite_copied">Copied</string>
+    <string name="invite_share">Share invite</string>
+    <!-- The message handed to the phone's share sheet: group name, then the code -->
+    <string name="invite_share_message">Join "%1$s" on Kimchii with the code %2$s</string>
+    <string name="invite_new_code">Make a new code</string>
+
+    <!-- ===== Groups: joining ===== -->
+    <string name="join_title">Join a group</string>
+    <string name="join_body">Type the %1$d-character code you were sent.</string>
+    <string name="join_hint">Once you join, the group's memories download to this phone.</string>
+    <string name="join_button">Join group</string>
+    <string name="join_rejected">That code doesn't match a group, or it has expired. Ask for a new one.</string>
+
+    <!-- ===== Groups: members ===== -->
+    <string name="members_label">WHO'S IN</string>
+    <string name="members_tag_owner">OWNER</string>
+    <string name="members_you">%1$s (you)</string>
+    <!-- Shown for a member whose name the server did not send -->
+    <string name="members_unknown">Someone</string>
+    <string name="members_show_invite_code">Show invite code</string>
+    <string name="members_invite">Invite someone</string>
+    <string name="members_leave">Leave group</string>
+    <string name="members_remove_title">Remove %1$s?</string>
+    <string name="members_remove_body">They stop getting this group's memories. What they added stays. The current invite code stops working too.</string>
+    <string name="members_leave_title">Leave %1$s?</string>
+    <string name="members_leave_body">Its memories disappear from this phone but stay with the group. You need a new code to come back.</string>
+    <string name="members_leave_body_last">You're the only one here, so nobody will be able to open its memories again.</string>
+
+</resources>

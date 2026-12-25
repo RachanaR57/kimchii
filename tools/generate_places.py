@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Rachana R. All rights reserved.
+#
+# This file is part of Kimchii.
+
 """Builds the country and city lists that the app bundles for its dropdowns.
 
 Input (from https://download.geonames.org/export/dump/, licensed CC BY 4.0):

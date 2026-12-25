@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Rachana R. All rights reserved.
+ *
+ * This file is part of Kimchii.
+ */
+
 package org.app.project.data
 
 import androidx.room.ColumnInfo
@@ -7,8 +13,9 @@ import androidx.room.PrimaryKey
 /** [EntryEntity.groupId] of a memory that has not been put in a group yet (saved before groups existed). */
 const val NO_GROUP = ""
 
+/** A memory as stored on this phone. Dates and types are plain text so they sync unchanged. */
 @Entity(tableName = "entries")
-data class EntryEntity (
+data class EntryEntity(
     @PrimaryKey
     val id: String,
 
