@@ -93,6 +93,7 @@ private val ChipShape = RoundedCornerShape(Dimens.CornerChip)
 fun AddEntryForm(
     groups: List<Group>,
     nickname: String,
+    userId: String?,
     countries: Flow<List<Country>>,
     cityChoicesFor: (Country) -> Flow<CityChoices>,
     onSave: (Entry) -> Unit,
@@ -186,6 +187,7 @@ fun AddEntryForm(
                         rating = rating,
                         notes = notes.trim().ifBlank { null },
                         createdBy = group?.myName ?: nickname,
+                        createdByUser = userId,
                         createdAt = now,
                         updatedAt = now
                     )

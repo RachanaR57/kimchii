@@ -86,6 +86,7 @@ private const val SYNC_REASON_MAX_LINES = 2
 fun EntryListScreen(
     viewModel: EntryListViewModel,
     group: Group?,
+    isMine: (Entry) -> Boolean,
     profileIcon: @Composable () -> Unit,
     onGroupClick: () -> Unit,
     onLogClick: () -> Unit,
@@ -134,8 +135,7 @@ fun EntryListScreen(
                 items(entries, key = { it.id }) { entry ->
                     EntryCard(
                         entry = entry,
-                        // A blank author is someone whose account is gone, never the user.
-                        isMine = entry.createdBy.isNotBlank() && entry.createdBy == group?.myName,
+                        isMine = isMine(entry),
                         onClick = { onEntryClick(entry.id) }
                     )
                 }

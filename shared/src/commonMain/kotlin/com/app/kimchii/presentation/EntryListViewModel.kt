@@ -16,7 +16,10 @@ import com.app.kimchii.data.NO_GROUP
 import com.app.kimchii.data.PlaceCatalog
 import com.app.kimchii.data.SyncCoordinator
 import com.app.kimchii.data.SyncStatus
+import com.app.kimchii.data.toUserMessage
 import com.app.kimchii.model.Entry
+import com.app.kimchii.model.UiText
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,6 +67,9 @@ class EntryListViewModel(
 
     fun retrySync() = sync.requestSync()
 
+    /** The app is on screen again after being in the background. */
+    fun onReturnToApp() = sync.requestSyncUnlessRunning()
+
     /** What the city field can suggest for a country: cities logged there before, plus the bundled list. */
     fun cityChoices(country: Country): Flow<CityChoices> = flow {
         emit(
@@ -86,6 +92,46 @@ class EntryListViewModel(
     fun updateEntry(entry: Entry) = saveThenSync { repository.update(entry) }
 
     fun deleteEntry(id: String) = saveThenSync { repository.softDelete(id) }
+
+    private val _busy = MutableStateFlow(false)
+
+    /** True while the server is being asked to remove or report a memory. */
+    val busy: StateFlow<Boolean> = _busy.asStateFlow()
+
+    private val _error = MutableStateFlow<UiText?>(null)
+
+    /** Why the last remove or report did not work, if it didn't. */
+    val error: StateFlow<UiText?> = _error.asStateFlow()
+
+    fun clearError() {
+        _error.value = null
+    }
+
+    /** A group's owner takes someone else's memory out of the group. [onDone] runs if it worked. */
+    fun removeForEveryone(id: String, onDone: () -> Unit) = askServer(onDone) { repository.removeForEveryone(id) }
+
+    /** Reports someone else's memory, which also hides it from this user. [onDone] runs if it worked. */
+    fun report(id: String, onDone: () -> Unit) = askServer(onDone) { repository.report(id) }
+
+    /** Unlike saving, these need the server's answer before anything changes on this phone. One at a time. */
+    private fun askServer(onDone: () -> Unit, action: suspend () -> Unit) {
+        if (_busy.value) return
+        _error.value = null
+        _busy.value = true
+        viewModelScope.launch {
+            try {
+                action()
+                sync.requestSync()
+                onDone()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.toUserMessage()
+            } finally {
+                _busy.value = false
+            }
+        }
+    }
 
     /** Saves on this phone first, so the change shows at once, then asks for it to be uploaded. */
     private fun saveThenSync(save: suspend () -> Unit) {

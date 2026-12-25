@@ -17,6 +17,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -24,6 +26,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.savedstate.read
 import com.app.kimchii.data.AuthState
+import com.app.kimchii.model.Entry
+import com.app.kimchii.model.isBy
 import com.app.kimchii.presentation.AuthViewModel
 import com.app.kimchii.presentation.EntryListViewModel
 import com.app.kimchii.presentation.GroupViewModel
@@ -92,7 +96,16 @@ private fun MainNavHost(
     var showProfile by remember { mutableStateOf(false) }
     var showSwitcher by remember { mutableStateOf(false) }
 
+    // ON_START is the app becoming visible: when it opens, and each time the user comes back
+    // to it from another app. Without this, what the rest of a group added while Kimchii sat
+    // in the background would only show after the user saved something of their own.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { entryViewModel.onReturnToApp() }
+
     val nickname = profile?.displayName.orEmpty()
+    // Decides who gets "Added by you", and the Edit and Delete buttons.
+    val isMine: (Entry) -> Boolean = { entry -> entry.isBy(profile?.id) }
+    // A group's owner can take anyone's memory out of the group.
+    val ownsGroupOf: (Entry) -> Boolean = { entry -> groups.find { it.id == entry.groupId }?.isOwner == true }
     val back: () -> Unit = { navController.popBackStack() }
     val backToHome: () -> Unit = { navController.popBackStack(Routes.HOME, inclusive = false) }
 
@@ -119,6 +132,7 @@ private fun MainNavHost(
                 groupViewModel = groupViewModel,
                 entryViewModel = entryViewModel,
                 nickname = nickname,
+                isMine = isMine,
                 onProfile = { showProfile = true },
                 onSwitchGroup = { showSwitcher = true },
                 profileIcon = { ProfileIcon(profile, onClick = { showProfile = true }) }
@@ -128,6 +142,7 @@ private fun MainNavHost(
             AddEntryForm(
                 groups = groups,
                 nickname = nickname,
+                userId = profile?.id,
                 countries = entryViewModel.countries,
                 cityChoicesFor = { country -> entryViewModel.cityChoices(country) },
                 onSave = { entry ->
@@ -138,7 +153,13 @@ private fun MainNavHost(
             )
         }
         composable(Routes.DETAIL) { destination ->
-            EntryDetailScreen(entryId = destination.id(), viewModel = entryViewModel, onBack = back)
+            EntryDetailScreen(
+                entryId = destination.id(),
+                viewModel = entryViewModel,
+                canChange = isMine,
+                canRemove = ownsGroupOf,
+                onBack = back
+            )
         }
         composable(Routes.CREATE_GROUP) {
             CreateGroupScreen(
@@ -180,6 +201,7 @@ private fun HomeDestination(
     groupViewModel: GroupViewModel,
     entryViewModel: EntryListViewModel,
     nickname: String,
+    isMine: (Entry) -> Boolean,
     onProfile: () -> Unit,
     onSwitchGroup: () -> Unit,
     profileIcon: @Composable () -> Unit
@@ -208,6 +230,7 @@ private fun HomeDestination(
         }
         HomeState.Ready -> EntryListScreen(
             viewModel = entryViewModel,
+            isMine = isMine,
             group = groups.find { it.isActive },
             profileIcon = profileIcon,
             onGroupClick = onSwitchGroup,

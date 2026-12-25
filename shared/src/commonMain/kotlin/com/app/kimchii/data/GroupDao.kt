@@ -22,7 +22,8 @@ interface GroupDao {
         """
         SELECT g.id, g.name, g.role, g.myName, g.isActive,
           (SELECT COUNT(*) FROM group_members m WHERE m.groupId = g.id) AS memberCount,
-          (SELECT COUNT(*) FROM entries e WHERE e.groupId = g.id AND e.isDeleted = 0) AS entryCount
+          (SELECT COUNT(*) FROM entries e WHERE e.groupId = g.id AND e.isDeleted = 0
+             AND e.id NOT IN (SELECT entryId FROM hidden_memories)) AS entryCount
         FROM my_groups g
         ORDER BY g.name COLLATE NOCASE
         """

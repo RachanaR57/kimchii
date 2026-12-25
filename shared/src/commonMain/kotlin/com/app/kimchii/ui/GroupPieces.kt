@@ -25,6 +25,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -37,6 +41,7 @@ import com.app.kimchii.theme.Paper
 import com.app.kimchii.theme.TextSizes
 import kimchii.shared.generated.resources.Res
 import kimchii.shared.generated.resources.action_cancel
+import kimchii.shared.generated.resources.action_save
 import kimchii.shared.generated.resources.group_label_my_name
 import kimchii.shared.generated.resources.group_memories
 import kimchii.shared.generated.resources.group_my_name_hint
@@ -116,6 +121,56 @@ internal fun groupSummary(group: Group): String = stringResource(
     pluralStringResource(Res.plurals.group_people, group.memberCount, group.memberCount),
     pluralStringResource(Res.plurals.group_memories, group.entryCount, group.entryCount)
 )
+
+/**
+ * Asks for a new name, starting from the current one. Save stays off until the name has
+ * actually changed and is not blank.
+ *
+ * @param hint an optional line under the field saying what the change affects
+ */
+@Composable
+internal fun NameDialog(
+    title: String,
+    label: String,
+    current: String,
+    maxLength: Int,
+    onSave: (String) -> Unit,
+    onDismiss: () -> Unit,
+    hint: String? = null
+) {
+    var name by remember { mutableStateOf(current) }
+    val cleaned = name.trim()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Title(title, size = TextSizes.TitleDialog) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { typed -> name = typed.take(maxLength) },
+                label = { Text(label) },
+                supportingText = hint?.let { { Text(it) } },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Words,
+                    autoCorrectEnabled = false
+                ),
+                shape = CardShape,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(cleaned) }, enabled = cleaned.isNotEmpty() && cleaned != current) {
+                Text(stringResource(Res.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) }
+        },
+        containerColor = Paper,
+        shape = CardShape
+    )
+}
 
 /** Asks "are you sure?" before something that can't be undone. [confirm] is the word on the red button. */
 @Composable

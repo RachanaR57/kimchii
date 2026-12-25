@@ -6,10 +6,13 @@
 
 package com.app.kimchii.data
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** A memory as the server stores it. The server's column names differ, hence the [SerialName]s. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class EntryRow(
     val id: String,
@@ -25,6 +28,13 @@ data class EntryRow(
     @SerialName("restaurant_name") val restaurantName: String? = null,
     val dishes: String? = null,
     @SerialName("created_by") val createdBy: String,
+    /**
+     * The author's account. Only ever read: the server fills it in from the sign-in. It is left
+     * out of what a phone uploads ([EncodeDefault.Mode.NEVER] drops it while it is null), because
+     * uploading an empty value would wipe the author the server has recorded.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("created_by_user") val createdByUser: String? = null,
     @SerialName("created_at") val createdAt: Long,
     @SerialName("updated_at") val updatedAt: Long,
     @SerialName("is_deleted") val isDeleted: Boolean,

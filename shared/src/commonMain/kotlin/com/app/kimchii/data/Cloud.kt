@@ -34,6 +34,10 @@ data class GroupMemberRow(
 @Serializable
 data class InviteRow(val code: String, @SerialName("expires_at") val expiresAt: Long)
 
+/** One of the user's own reports: which memory it was about. */
+@Serializable
+private data class ReportRow(@SerialName(Column.ENTRY_ID) val entryId: String)
+
 /** The server's answer to a join request. */
 @Serializable
 private data class JoinRow(@SerialName("group_id") val groupId: String? = null)
@@ -71,6 +75,21 @@ interface Cloud {
 
     /** Deletes the signed-in user's account and what belongs only to them. Cannot be undone. */
     suspend fun deleteAccount()
+
+    /** Uses [name] for the signed-in user in every group they are in, and on every memory they added. */
+    suspend fun changeMyName(name: String)
+
+    /** Only the owner may do this; the server refuses anyone else. */
+    suspend fun renameGroup(groupId: String, name: String)
+
+    /** Removes a memory for the whole group. Only its author or the group's owner may; the server refuses anyone else. */
+    suspend fun removeMemory(entryId: String)
+
+    /** Reports someone else's memory to the people who run Kimchii. Reporting the same one twice counts once. */
+    suspend fun reportMemory(entryId: String)
+
+    /** The ids of the memories the signed-in user has reported. */
+    suspend fun reportedMemories(): List<String>
 }
 
 /** The real server: Supabase tables for reading, and its database functions for changes to groups. */
@@ -142,6 +161,29 @@ class SupabaseCloud : Cloud {
         db.rpc(Rpc.DELETE_ACCOUNT)
     }
 
+    override suspend fun changeMyName(name: String) {
+        db.rpc(Rpc.CHANGE_MY_NAME, buildJsonObject { put(RpcParam.NAME, name) })
+    }
+
+    override suspend fun renameGroup(groupId: String, name: String) {
+        db.rpc(Rpc.RENAME_GROUP, buildJsonObject {
+            put(RpcParam.GROUP_ID, groupId)
+            put(RpcParam.NAME, name)
+        })
+    }
+
+    override suspend fun removeMemory(entryId: String) {
+        db.rpc(Rpc.REMOVE_MEMORY, buildJsonObject { put(RpcParam.ENTRY_ID, entryId) })
+    }
+
+    override suspend fun reportMemory(entryId: String) {
+        db.rpc(Rpc.REPORT_MEMORY, buildJsonObject { put(RpcParam.ENTRY_ID, entryId) })
+    }
+
+    // The server only ever returns the user's own reports.
+    override suspend fun reportedMemories(): List<String> =
+        db[Table.REPORTS].select(Columns.list(Column.ENTRY_ID)).decodeList<ReportRow>().map { it.entryId }
+
     private companion object {
         /** Rows per request, kept under the 1000 the server allows. */
         const val PAGE_SIZE = 500
@@ -154,6 +196,7 @@ private object Table {
     const val GROUPS = "spaces"
     const val MEMBERS = "space_members"
     const val ENTRIES = "entries"
+    const val REPORTS = "memory_reports"
 }
 
 private object Column {
@@ -164,9 +207,10 @@ private object Column {
     const val USER_ID = "user_id"
     const val DISPLAY_NAME = "display_name"
     const val SYNCED_AT = "synced_at"
+    const val ENTRY_ID = "entry_id"
 }
 
-/** Database functions on the server. Each changes a group in one safe step. */
+/** Database functions on the server. Each makes its change in one safe step. */
 private object Rpc {
     const val CREATE_GROUP = "create_group"
     const val JOIN_GROUP = "join_group"
@@ -174,6 +218,10 @@ private object Rpc {
     const val LEAVE_GROUP = "leave_group"
     const val REMOVE_MEMBER = "remove_group_member"
     const val DELETE_ACCOUNT = "delete_account"
+    const val CHANGE_MY_NAME = "change_my_name"
+    const val RENAME_GROUP = "rename_group"
+    const val REMOVE_MEMORY = "remove_memory"
+    const val REPORT_MEMORY = "report_memory"
 }
 
 /** The names of what those functions take. */
@@ -184,4 +232,5 @@ private object RpcParam {
     const val DISPLAY_NAME = "p_display_name"
     const val CODE = "p_code"
     const val RENEW = "p_renew"
+    const val ENTRY_ID = "p_entry_id"
 }

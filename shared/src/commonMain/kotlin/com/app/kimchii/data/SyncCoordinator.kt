@@ -31,7 +31,8 @@ sealed interface SyncStatus {
  * Decides *when* to sync. [SyncService] knows *how*.
  *
  * A sync runs when the user becomes signed in (which includes opening the app with a saved
- * session) and whenever [requestSync] is called, e.g. after saving an entry.
+ * session), whenever [requestSync] is called, e.g. after saving an entry, and when the app
+ * comes back to the front ([requestSyncUnlessRunning]).
  *
  * @param scope lives as long as the app, so a sync keeps going when a screen closes
  * @param runSync the actual sync; passed in so this class can be tested without a network
@@ -72,6 +73,15 @@ class SyncCoordinator(
     /** Ask for a sync. Returns straight away; the sync happens in the background. */
     fun requestSync() {
         requests.trySend(Unit)
+    }
+
+    /**
+     * For when the app comes back to the front: fetch what the rest of the group changed in
+     * the meantime. If a sync is already running it is doing exactly that, so nothing is added.
+     * That also keeps opening the app, which shows the screen and signs in at once, to one sync.
+     */
+    fun requestSyncUnlessRunning() {
+        if (_status.value != SyncStatus.Syncing) requestSync()
     }
 
     /** Runs [block] with syncing held back until it finishes. */

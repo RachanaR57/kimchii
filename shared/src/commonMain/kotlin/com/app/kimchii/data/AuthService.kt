@@ -39,7 +39,8 @@ private const val NICKNAME_KEY = "nickname"
 private const val FALLBACK_NAME = "Me"
 
 /** Who is signed in. [nickname] is null for accounts made before nicknames existed. */
-data class Profile(val email: String, val nickname: String?) {
+/** @property id the account's id on the server, which is what marks a memory as this person's */
+data class Profile(val id: String, val email: String, val nickname: String?) {
     val emailName: String get() = email.substringBefore('@')
 
     /** What to call this person when a name is needed either way. */
@@ -130,7 +131,7 @@ class AuthService {
         }
     }
 
-    /** For accounts made before nicknames existed. */
+    /** Saves the nickname on the account. Groups and memories are changed separately. */
     suspend fun setNickname(nickname: String) {
         supabase.auth.updateUser { data { put(NICKNAME_KEY, nickname) } }
     }
@@ -167,6 +168,7 @@ class AuthService {
 }
 
 private fun UserInfo.toProfile() = Profile(
+    id = id,
     email = email.orEmpty(),
     nickname = (userMetadata?.get(NICKNAME_KEY) as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
 )

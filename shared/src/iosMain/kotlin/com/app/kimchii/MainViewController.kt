@@ -22,7 +22,7 @@ fun MainViewController(): UIViewController {
     val graph = createAppGraph(DatabaseBuilderFactory())
     val entryViewModel = EntryListViewModel(graph.repository, graph.groups, graph.sync)
     val groupViewModel = GroupViewModel(graph.groups, graph.sync)
-    val authViewModel = AuthViewModel(graph.authService, graph.logout)
+    val authViewModel = AuthViewModel(graph.authService, graph.logout, graph.groups::changeMyName)
     return ComposeUIViewController {
         AppNavigation(authViewModel, groupViewModel, entryViewModel)
     }

@@ -105,6 +105,10 @@ class GroupViewModel(
         _invite.value = GroupInvite(groupId, repository.invite(groupId, renew))
     }
 
+    fun rename(groupId: String, name: String) = launchBusy {
+        repository.rename(groupId, name)
+    }
+
     fun removeMember(groupId: String, userId: String) = launchBusy {
         repository.removeMember(groupId, userId)
     }

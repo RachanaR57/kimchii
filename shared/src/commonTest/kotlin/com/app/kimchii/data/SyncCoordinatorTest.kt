@@ -82,4 +82,27 @@ class SyncCoordinatorTest {
         assertEquals(2, runs, "one follow-up sync, not three")
         assertEquals(SyncStatus.Idle, coordinator.status.value)
     }
+
+    @Test
+    fun comingBackToTheAppSyncsUnlessASyncIsAlreadyRunning() = runTest {
+        var runs = 0
+        val firstRunMayFinish = CompletableDeferred<Unit>()
+        val coordinator = SyncCoordinator(backgroundScope, MutableStateFlow(AuthState.Loading)) {
+            runs++
+            if (runs == 1) firstRunMayFinish.await()
+        }
+
+        // Opening the app: a sync is running when the screen appears, so no second one is queued.
+        coordinator.requestSync()
+        runCurrent()
+        coordinator.requestSyncUnlessRunning()
+        firstRunMayFinish.complete(Unit)
+        runCurrent()
+        assertEquals(1, runs)
+
+        // Later the user returns from another app, with nothing running: that syncs.
+        coordinator.requestSyncUnlessRunning()
+        runCurrent()
+        assertEquals(2, runs)
+    }
 }

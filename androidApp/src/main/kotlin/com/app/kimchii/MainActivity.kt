@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private val authViewModel: AuthViewModel by viewModels {
-        viewModelFactory { initializer { AuthViewModel(graph.authService, graph.logout) } }
+        viewModelFactory { initializer { AuthViewModel(graph.authService, graph.logout, graph.groups::changeMyName) } }
     }
 
     private val groupViewModel: GroupViewModel by viewModels {

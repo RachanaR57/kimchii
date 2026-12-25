@@ -44,7 +44,9 @@ enum class AuthStep {
 /** What the sign-in screens and the profile sheet show, and what their buttons do. */
 class AuthViewModel(
     private val auth: AuthService,
-    private val logout: LogoutService
+    private val logout: LogoutService,
+    /** Puts a new nickname on the user's groups and memories. Passed in because those are not this class's business. */
+    private val useNameEverywhere: suspend (String) -> Unit
 ) : ViewModel() {
 
     /**
@@ -164,9 +166,14 @@ class AuthViewModel(
         }
     }
 
+    /** Sets or changes the nickname: in the user's groups and on their memories first, then on the account. */
     fun setNickname(nickname: String) {
         if (nickname.isBlank()) return
-        launchBusy { auth.setNickname(nickname.trim()) }
+        launchBusy {
+            // The step more likely to fail goes first, so a failure leaves nothing half-changed.
+            useNameEverywhere(nickname.trim())
+            auth.setNickname(nickname.trim())
+        }
     }
 
     /** @param discardUnsynced true once the user has been warned and chose to go on anyway */

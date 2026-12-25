@@ -13,9 +13,13 @@ import com.app.kimchii.model.nowMillis
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/** [EntryRepository] backed by the database on this phone. */
+/**
+ * [EntryRepository] backed by the database on this phone. The two actions on other people's
+ * memories go to the server first, through [cloud], and only then change this phone's copy.
+ */
 class EntryRepositoryImpl(
-    private val dao: EntryDao
+    private val dao: EntryDao,
+    private val cloud: Cloud
 ) : EntryRepository {
 
     override fun observeGroup(groupId: String): Flow<List<Entry>> =
@@ -38,6 +42,16 @@ class EntryRepositoryImpl(
 
     override suspend fun softDelete(id: String) =
         dao.softDelete(id = id, updatedAt = nowMillis())
+
+    override suspend fun removeForEveryone(id: String) {
+        cloud.removeMemory(id)
+        dao.markRemoved(id)
+    }
+
+    override suspend fun report(id: String) {
+        cloud.reportMemory(id)
+        dao.hide(HiddenMemoryEntity(id))
+    }
 }
 
 /** The stored shape of a memory, turned into the one the screens use. */
@@ -55,6 +69,7 @@ private fun EntryEntity.toDomain(): Entry = Entry(
     restaurantName = restaurantName,
     dishes = dishes,
     createdBy = createdBy,
+    createdByUser = createdByUser,
     createdAt = createdAt,
     updatedAt = updatedAt,
     isDeleted = isDeleted
@@ -78,5 +93,6 @@ private fun Entry.toEntity(): EntryEntity = EntryEntity(
     updatedAt = updatedAt,
     isDeleted = isDeleted,
     groupId = groupId,
-    needsPush = true
+    needsPush = true,
+    createdByUser = createdByUser
 )

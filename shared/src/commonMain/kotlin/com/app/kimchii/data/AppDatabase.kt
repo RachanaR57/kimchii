@@ -15,11 +15,11 @@ import androidx.room.RoomDatabaseConstructor
  * Goes up by one whenever a table changes. Every step up needs a migration in Migrations.kt,
  * which explains how.
  */
-const val DATABASE_VERSION = 3
+const val DATABASE_VERSION = 5
 
-/** The database on this phone: memories, the user's groups, and who is in them. */
+/** The database on this phone: memories, the user's groups, who is in them, and what the user has reported. */
 @Database(
-    entities = [EntryEntity::class, GroupEntity::class, GroupMemberEntity::class],
+    entities = [EntryEntity::class, GroupEntity::class, GroupMemberEntity::class, HiddenMemoryEntity::class],
     version = DATABASE_VERSION
 )
 @ConstructedBy(AppDatabaseConstructor::class)

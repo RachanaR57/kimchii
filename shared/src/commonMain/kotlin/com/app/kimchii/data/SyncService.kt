@@ -34,6 +34,9 @@ class SyncService(
     suspend fun sync(profile: Profile) {
         refreshGroups(profile)
         groups.all().forEach { group -> syncEntries(group) }
+        // What the user has reported is kept on the server, so it stays hidden after signing
+        // in again or on another phone. Last, so that memories sync even if this fails.
+        entries.replaceHidden(cloud.reportedMemories())
     }
 
     /** Forget what was learned about the last user. */
@@ -81,18 +84,28 @@ class SyncService(
         // while a later one is already visible. Reading a memory twice does no harm.
         val since = (group.pulledUpTo - OVERLAP_MILLIS).coerceAtLeast(0)
         val cloudRows = cloud.entriesSince(group.id, since)
+        val me = currentUserId()
 
         // PULL: cloud versions that are newer than ours come down
         for (row in cloudRows) {
             val local = entries.getById(row.id)
             when {
                 local == null || row.updatedAt > local.updatedAt -> entries.upsert(row.toEntity())
-                row.updatedAt == local.updatedAt -> entries.markPushed(row.id, row.updatedAt)
+                // Only a memory's author may change it. A change made on this phone to someone
+                // else's memory would be refused by the server, so the server's copy replaces it.
+                local.needsPush && row.createdByUser != me -> entries.upsert(row.toEntity())
+                else -> {
+                    if (row.updatedAt == local.updatedAt) entries.markPushed(row.id, row.updatedAt)
+                    // A copy saved before authors were recorded learns who its author is.
+                    row.createdByUser?.let { author -> entries.fillAuthor(row.id, author) }
+                }
             }
         }
 
-        // PUSH: whatever still exists only on this phone goes up
+        // PUSH: whatever still exists only on this phone goes up. Someone else's memory is
+        // left out: the server would refuse it, and one refusal fails the whole upload.
         val unpushed = entries.getUnpushed(group.id)
+            .filter { it.createdByUser == null || it.createdByUser == me }
         if (unpushed.isNotEmpty()) {
             cloud.push(unpushed.map { it.toRow() })
             unpushed.forEach { entries.markPushed(it.id, it.updatedAt) }
@@ -110,7 +123,7 @@ class SyncService(
     }
 }
 
-/** This phone's copy of a memory, in the shape the server stores. */
+/** This phone's copy of a memory, in the shape the server stores. The author's account is not sent. */
 private fun EntryEntity.toRow() = EntryRow(
     id = id, spaceId = groupId, type = type, city = city, country = country,
     date = date, status = status, rating = rating, notes = notes, title = title,
@@ -124,5 +137,5 @@ private fun EntryRow.toEntity() = EntryEntity(
     status = status, rating = rating, notes = notes, title = title,
     restaurantName = restaurantName, dishes = dishes, createdBy = createdBy,
     createdAt = createdAt, updatedAt = updatedAt, isDeleted = isDeleted,
-    groupId = spaceId, needsPush = false
+    groupId = spaceId, needsPush = false, createdByUser = createdByUser
 )

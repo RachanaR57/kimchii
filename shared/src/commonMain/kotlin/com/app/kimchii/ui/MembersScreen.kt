@@ -44,6 +44,7 @@ import com.app.kimchii.theme.TextSizes
 import kimchii.shared.generated.resources.Res
 import kimchii.shared.generated.resources.action_leave
 import kimchii.shared.generated.resources.action_remove
+import kimchii.shared.generated.resources.create_name
 import kimchii.shared.generated.resources.members_invite
 import kimchii.shared.generated.resources.members_label
 import kimchii.shared.generated.resources.members_leave
@@ -52,6 +53,7 @@ import kimchii.shared.generated.resources.members_leave_body_last
 import kimchii.shared.generated.resources.members_leave_title
 import kimchii.shared.generated.resources.members_remove_body
 import kimchii.shared.generated.resources.members_remove_title
+import kimchii.shared.generated.resources.members_rename
 import kimchii.shared.generated.resources.members_show_invite_code
 import kimchii.shared.generated.resources.members_tag_owner
 import kimchii.shared.generated.resources.members_unknown
@@ -63,6 +65,8 @@ import org.jetbrains.compose.resources.stringResource
 class MembersActions(
     val onBack: () -> Unit,
     val onInvite: () -> Unit,
+    /** Called with the new name once the owner has saved it. */
+    val onRename: (String) -> Unit,
     /** Called once the owner has confirmed removing someone. */
     val onRemove: (GroupMember) -> Unit,
     /** Called once the user has confirmed leaving. */
@@ -95,13 +99,14 @@ fun MembersScreen(
         actions = MembersActions(
             onBack = onBack,
             onInvite = onInvite,
+            onRename = { name -> viewModel.rename(group.id, name) },
             onRemove = { member -> viewModel.removeMember(group.id, member.userId) },
             onLeave = { viewModel.leave(group.id, onLeft) }
         )
     )
 }
 
-/** Who is in a group. The owner can remove people; anyone can invite or leave. */
+/** Who is in a group. The owner can rename it and remove people; anyone can invite or leave. */
 @Composable
 fun MembersContent(
     group: Group,
@@ -113,6 +118,7 @@ fun MembersContent(
     // Removing and leaving both ask first. These remember which question is open.
     var removing by remember { mutableStateOf<GroupMember?>(null) }
     var leaving by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
 
     BackScreen(
         onBack = actions.onBack,
@@ -134,6 +140,9 @@ fun MembersContent(
         }
     ) {
         MembersHeader(group)
+        if (group.isOwner) {
+            TextLink(stringResource(Res.string.members_rename), onClick = { renaming = true }, enabled = !busy)
+        }
         SectionLabel(stringResource(Res.string.members_label))
         Column(
             modifier = Modifier
@@ -154,6 +163,19 @@ fun MembersContent(
         }
     }
 
+    if (renaming) {
+        NameDialog(
+            title = stringResource(Res.string.members_rename),
+            label = stringResource(Res.string.create_name),
+            current = group.name,
+            maxLength = GROUP_NAME_MAX_LENGTH,
+            onSave = { name ->
+                renaming = false
+                actions.onRename(name)
+            },
+            onDismiss = { renaming = false }
+        )
+    }
     removing?.let { member ->
         ConfirmDialog(
             title = stringResource(Res.string.members_remove_title, member.displayName()),

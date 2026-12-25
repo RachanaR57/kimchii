@@ -46,7 +46,7 @@ import kimchii.shared.generated.resources.create_title
 import org.jetbrains.compose.resources.stringResource
 import kotlin.uuid.Uuid
 
-private const val GROUP_NAME_MAX_LENGTH = 40
+internal const val GROUP_NAME_MAX_LENGTH = 40
 
 /** Each dash of the dashed border, and each gap, is this many times as long as the line is thick. */
 private const val DASH_LENGTH_IN_STROKES = 3

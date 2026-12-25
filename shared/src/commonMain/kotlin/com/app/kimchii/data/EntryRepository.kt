@@ -31,4 +31,17 @@ interface EntryRepository {
 
     /** Hides a memory. The deletion reaches the rest of the group at the next sync. */
     suspend fun softDelete(id: String)
+
+    /**
+     * Removes someone else's memory for the whole group. Only the group's owner can, and it
+     * needs a connection: the server makes the change, because a phone may only upload
+     * changes to its user's own memories.
+     */
+    suspend fun removeForEveryone(id: String)
+
+    /**
+     * Reports someone else's memory and hides it from the signed-in user. The rest of the
+     * group still sees it and is not told. Needs a connection.
+     */
+    suspend fun report(id: String)
 }

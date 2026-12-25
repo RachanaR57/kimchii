@@ -18,8 +18,15 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface EntryDao {
 
-    /** A group's memories, newest date first, updating as they change. */
-    @Query("SELECT * FROM entries WHERE isDeleted = 0 AND groupId = :groupId ORDER BY date DESC")
+    /** A group's memories, newest date first, updating as they change. Reported ones are left out. */
+    @Query(
+        """
+        SELECT * FROM entries
+        WHERE isDeleted = 0 AND groupId = :groupId
+          AND id NOT IN (SELECT entryId FROM hidden_memories)
+        ORDER BY date DESC
+        """
+    )
     fun observeGroup(groupId: String): Flow<List<EntryEntity>>
 
     /** A group's memories that mention [query] anywhere in their text. */
@@ -27,6 +34,7 @@ interface EntryDao {
         """
         SELECT * FROM entries
         WHERE isDeleted = 0 AND groupId = :groupId
+          AND id NOT IN (SELECT entryId FROM hidden_memories)
           AND (
             city LIKE '%' || :query || '%'
             OR notes LIKE '%' || :query || '%'
@@ -63,6 +71,14 @@ interface EntryDao {
     @Query("UPDATE entries SET isDeleted = 1, updatedAt = :updatedAt, needsPush = 1 WHERE id = :id")
     suspend fun softDelete(id: String, updatedAt: Long)
 
+    /**
+     * Hides a memory that the server has already marked as deleted, without marking it for
+     * upload. Used when a group's owner removes someone else's memory: the server made the
+     * change, and its copy arrives with the next sync.
+     */
+    @Query("UPDATE entries SET isDeleted = 1, needsPush = 0 WHERE id = :id")
+    suspend fun markRemoved(id: String)
+
     /** Inserts the memory, or replaces the copy already here. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: EntryEntity)
@@ -77,6 +93,10 @@ interface EntryDao {
     @Query("UPDATE entries SET needsPush = 0 WHERE id = :id AND updatedAt = :updatedAt")
     suspend fun markPushed(id: String, updatedAt: Long)
 
+    /** Records who added a memory, for a copy that does not know yet. */
+    @Query("UPDATE entries SET createdByUser = :userId WHERE id = :id AND createdByUser IS NULL")
+    suspend fun fillAuthor(id: String, userId: String)
+
     /** Changes that would be lost by clearing this phone. */
     @Query(
         """
@@ -89,6 +109,28 @@ interface EntryDao {
     /** Changes that would be lost by leaving this group. */
     @Query("SELECT COUNT(*) FROM entries WHERE needsPush = 1 AND groupId = :groupId")
     suspend fun countUnsynced(groupId: String): Int
+
+    /** Puts a person's new name on the memories they added. The server does the same to its copies. */
+    @Query("UPDATE entries SET createdBy = :name WHERE createdByUser = :userId")
+    suspend fun renameAuthor(userId: String, name: String)
+
+    // ---- memories the user has reported ----
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun hide(hidden: HiddenMemoryEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun hideAll(hidden: List<HiddenMemoryEntity>)
+
+    @Query("DELETE FROM hidden_memories")
+    suspend fun deleteAllHidden()
+
+    /** Makes this phone's list of reported memories match the server's. */
+    @Transaction
+    suspend fun replaceHidden(entryIds: List<String>) {
+        deleteAllHidden()
+        hideAll(entryIds.map { HiddenMemoryEntity(it) })
+    }
 
     // ---- memories from before groups existed ----
 
@@ -121,5 +163,6 @@ interface EntryDao {
         deleteAllEntries()
         deleteAllGroups()
         deleteAllMembers()
+        deleteAllHidden()
     }
 }

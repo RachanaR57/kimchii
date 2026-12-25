@@ -95,6 +95,29 @@ class GroupRepository(
     suspend fun invite(groupId: String, renew: Boolean): Invite =
         cloud.invite(groupId, renew).let { row -> Invite(row.code, row.expiresAt) }
 
+    /** Gives a group a new name. Only its owner can. */
+    suspend fun rename(groupId: String, name: String) {
+        sync.whilePaused {
+            cloud.renameGroup(groupId, name.trim())
+            refresh()
+        }
+    }
+
+    /**
+     * Uses [name] for the signed-in user in every group, and on the memories they added.
+     * The server changes its copies; this phone's are changed here straight away, so that a
+     * memory edited before the next sync is not uploaded under the old name.
+     */
+    suspend fun changeMyName(name: String) {
+        val me = currentUserId() ?: throw UserFacingException(Res.string.error_sign_in_again)
+        sync.whilePaused {
+            cloud.changeMyName(name.trim())
+            entryDao.renameAuthor(me, name.trim())
+            refresh()
+        }
+        sync.requestSync()
+    }
+
     /** Takes someone out of a group. Only its owner can. */
     suspend fun removeMember(groupId: String, userId: String) {
         sync.whilePaused {

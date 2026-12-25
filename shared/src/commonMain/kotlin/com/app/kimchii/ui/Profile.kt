@@ -51,6 +51,8 @@ import com.app.kimchii.theme.InkSoft
 import com.app.kimchii.theme.Paper
 import com.app.kimchii.theme.TextSizes
 import kimchii.shared.generated.resources.Res
+import kimchii.shared.generated.resources.profile_change_nickname
+import kimchii.shared.generated.resources.profile_change_nickname_hint
 import kimchii.shared.generated.resources.profile_delete_account
 import kimchii.shared.generated.resources.profile_delete_body
 import kimchii.shared.generated.resources.profile_delete_confirm
@@ -162,6 +164,7 @@ fun ProfileContent(
 ) {
     // Deleting asks first. This remembers whether that question is open.
     var confirmingDelete by remember { mutableStateOf(false) }
+    var changingNickname by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -170,9 +173,15 @@ fun ProfileContent(
     ) {
         ProfileHeader(profile)
 
-        // Accounts made before nicknames existed can add theirs here.
+        // Accounts made before nicknames existed can add theirs here. Everyone else can change it.
         if (profile != null && profile.nickname == null) {
             AddNickname(enabled = !busy, onSave = actions.onSaveNickname)
+        } else if (profile != null) {
+            TextLink(
+                stringResource(Res.string.profile_change_nickname),
+                onClick = { changingNickname = true },
+                enabled = !busy
+            )
         }
 
         if (error != null) {
@@ -207,6 +216,20 @@ fun ProfileContent(
         }
     }
 
+    if (changingNickname) {
+        NameDialog(
+            title = stringResource(Res.string.profile_change_nickname),
+            label = stringResource(Res.string.profile_nickname),
+            current = profile?.nickname.orEmpty(),
+            maxLength = NICKNAME_MAX_LENGTH,
+            hint = stringResource(Res.string.profile_change_nickname_hint),
+            onSave = { newName ->
+                changingNickname = false
+                actions.onSaveNickname(newName)
+            },
+            onDismiss = { changingNickname = false }
+        )
+    }
     if (confirmingDelete) {
         ConfirmDialog(
             title = stringResource(Res.string.profile_delete_title),

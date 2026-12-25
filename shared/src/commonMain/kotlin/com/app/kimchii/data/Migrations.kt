@@ -53,5 +53,24 @@ private val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
+// Version 4 records which account added each memory, so that only its author can change it.
+private val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE `entries` ADD COLUMN `createdByUser` TEXT")
+        // The memories already on this phone don't have that yet. Starting each group's
+        // download marker again makes the next sync re-read them all and fill it in.
+        connection.execSQL("UPDATE `my_groups` SET `pulledUpTo` = 0")
+    }
+}
+
+// Version 5 adds the list of memories the user has reported, which are hidden from them.
+private val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `hidden_memories` (`entryId` TEXT NOT NULL, PRIMARY KEY(`entryId`))"
+        )
+    }
+}
+
 /** Every upgrade step, oldest first. Together they must lead from version 1 to [DATABASE_VERSION]. */
-internal val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+internal val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)

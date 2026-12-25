@@ -41,5 +41,8 @@ data class EntryEntity(
 
     /** True while this version of the memory exists only on this phone. */
     @ColumnInfo(defaultValue = "1")
-    val needsPush: Boolean
+    val needsPush: Boolean,
+
+    /** The account that added the memory, when known. Decides who may change it. */
+    val createdByUser: String? = null
 )

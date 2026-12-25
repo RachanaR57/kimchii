@@ -71,6 +71,8 @@
     <string name="profile_nickname">Nickname</string>
     <string name="profile_nickname_hint">Shown next to the memories you add</string>
     <string name="profile_save_nickname">Save nickname</string>
+    <string name="profile_change_nickname">Change nickname</string>
+    <string name="profile_change_nickname_hint">Used in every group and on the memories you added</string>
     <string name="profile_log_out">Log out</string>
     <string name="profile_log_out_anyway">Log out anyway</string>
     <string name="legal_privacy_policy">Privacy policy</string>
@@ -128,6 +130,13 @@
     <!-- city, country · date -->
     <string name="entry_place_and_date">%1$s, %2$s · %3$s</string>
     <string name="entry_missing">This memory no longer exists.</string>
+    <string name="entry_only_author">Only the person who added this memory can change it.</string>
+    <string name="entry_remove">Remove from group</string>
+    <string name="entry_remove_title">Remove this memory?</string>
+    <string name="entry_remove_body">It is removed for everyone in the group. This can't be undone.</string>
+    <string name="entry_report">Report</string>
+    <string name="entry_report_title">Report this memory?</string>
+    <string name="entry_report_body">It is hidden from you and sent to the Kimchii team to look at. Nobody in the group is told.</string>
     <string name="entry_editing">Editing: %1$s</string>
     <string name="entry_label_rating">RATING</string>
     <string name="entry_label_notes">NOTES</string>
@@ -228,6 +237,7 @@
     <string name="members_unknown">Someone</string>
     <string name="members_show_invite_code">Show invite code</string>
     <string name="members_invite">Invite someone</string>
+    <string name="members_rename">Rename group</string>
     <string name="members_leave">Leave group</string>
     <string name="members_remove_title">Remove %1$s?</string>
     <string name="members_remove_body">They stop getting this group's memories. What they added stays. The current invite code stops working too.</string>

@@ -81,7 +81,7 @@ fun createAppGraph(
     }
 
     return AppGraph(
-        repository = EntryRepositoryImpl(dao),
+        repository = EntryRepositoryImpl(dao, cloud),
         groups = GroupRepository(
             database.groupDao(), dao, cloud, syncService, sync,
             currentUserId = authService::currentUserId,

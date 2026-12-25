@@ -23,6 +23,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,13 +46,21 @@ import kimchii.shared.generated.resources.Res
 import kimchii.shared.generated.resources.action_cancel
 import kimchii.shared.generated.resources.action_delete
 import kimchii.shared.generated.resources.action_edit
+import kimchii.shared.generated.resources.action_remove
 import kimchii.shared.generated.resources.action_save
 import kimchii.shared.generated.resources.entry_editing
 import kimchii.shared.generated.resources.entry_label_notes
 import kimchii.shared.generated.resources.entry_label_rating
 import kimchii.shared.generated.resources.entry_missing
 import kimchii.shared.generated.resources.entry_notes
+import kimchii.shared.generated.resources.entry_only_author
 import kimchii.shared.generated.resources.entry_place_and_date
+import kimchii.shared.generated.resources.entry_remove
+import kimchii.shared.generated.resources.entry_remove_body
+import kimchii.shared.generated.resources.entry_remove_title
+import kimchii.shared.generated.resources.entry_report
+import kimchii.shared.generated.resources.entry_report_body
+import kimchii.shared.generated.resources.entry_report_title
 import kimchii.shared.generated.resources.entry_stat_added_by
 import kimchii.shared.generated.resources.entry_stat_dishes
 import kimchii.shared.generated.resources.entry_stat_rating
@@ -64,11 +73,18 @@ import org.jetbrains.compose.resources.stringResource
 fun EntryDetailScreen(
     entryId: String,
     viewModel: EntryListViewModel,
+    canChange: (Entry) -> Boolean,
+    canRemove: (Entry) -> Boolean,
     onBack: () -> Unit
 ) {
     var entry by remember { mutableStateOf<Entry?>(null) }
     var loadFinished by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
+    val busy by viewModel.busy.collectAsState()
+    val error by viewModel.error.collectAsState()
+
+    // An error from an earlier visit to another memory has no place here.
+    LaunchedEffect(entryId) { viewModel.clearError() }
 
     LaunchedEffect(entryId) {
         viewModel.entry(entryId).collect { loaded ->
@@ -104,14 +120,24 @@ fun EntryDetailScreen(
                 },
                 onCancel = { editing = false }
             )
-            else -> EntryView(
-                entry = current,
-                onEdit = { editing = true },
-                onDelete = {
-                    viewModel.deleteEntry(current.id)
-                    onBack()
-                }
-            )
+            canChange(current) -> EntryView(current) {
+                AuthorActions(
+                    onEdit = { editing = true },
+                    onDelete = {
+                        viewModel.deleteEntry(current.id)
+                        onBack()
+                    }
+                )
+            }
+            else -> EntryView(current) {
+                OthersActions(
+                    canRemove = canRemove(current),
+                    busy = busy,
+                    error = error?.asString(),
+                    onRemove = { viewModel.removeForEveryone(current.id, onBack) },
+                    onReport = { viewModel.report(current.id, onBack) }
+                )
+            }
         }
     }
 }
@@ -119,9 +145,13 @@ fun EntryDetailScreen(
 /** The colour that belongs to a kind of memory: rose for food, lime for travel. */
 internal fun EntryType.color() = if (this == EntryType.FOOD) RosePale else Lime
 
-/** Reading a memory: what, where, when, how good, and the notes. */
+/**
+ * Reading a memory: what, where, when, how good, and the notes.
+ *
+ * @param actions what goes underneath: the author's buttons, or the ones everybody else gets
+ */
 @Composable
-private fun EntryView(entry: Entry, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun EntryView(entry: Entry, actions: @Composable () -> Unit) {
     Spacer(Modifier.height(Dimens.SpaceLg))
     TypeTag(isFood = entry.type == EntryType.FOOD)
     Spacer(Modifier.height(Dimens.SpaceMd))
@@ -157,11 +187,73 @@ private fun EntryView(entry: Entry, onEdit: () -> Unit, onDelete: () -> Unit) {
     }
 
     Spacer(Modifier.height(Dimens.SpaceXxl))
+    actions()
+}
+
+/** What a memory's author can do with it. */
+@Composable
+private fun AuthorActions(onEdit: () -> Unit, onDelete: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
         OutlinedButton(onClick = onEdit, shape = CardShape) {
             Text(stringResource(Res.string.action_edit), color = Ink)
         }
         Button(onClick = onDelete, shape = CardShape) { Text(stringResource(Res.string.action_delete)) }
+    }
+}
+
+/**
+ * What everybody else can do with a memory: report it, and, for the group's owner, remove it
+ * from the group. Both ask first, and both need the server, so they can fail with [error].
+ */
+@Composable
+private fun OthersActions(
+    canRemove: Boolean,
+    busy: Boolean,
+    error: String?,
+    onRemove: () -> Unit,
+    onReport: () -> Unit
+) {
+    var confirmingRemove by remember { mutableStateOf(false) }
+    var confirmingReport by remember { mutableStateOf(false) }
+
+    Hint(stringResource(Res.string.entry_only_author))
+    Spacer(Modifier.height(Dimens.SpaceMd))
+    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
+        if (canRemove) {
+            Button(onClick = { confirmingRemove = true }, enabled = !busy, shape = CardShape) {
+                Text(stringResource(Res.string.entry_remove))
+            }
+        }
+        OutlinedButton(onClick = { confirmingReport = true }, enabled = !busy, shape = CardShape) {
+            Text(stringResource(Res.string.entry_report), color = Ink)
+        }
+    }
+    Spacer(Modifier.height(Dimens.SpaceMd))
+    ErrorText(error)
+
+    if (confirmingRemove) {
+        ConfirmDialog(
+            title = stringResource(Res.string.entry_remove_title),
+            text = stringResource(Res.string.entry_remove_body),
+            confirm = stringResource(Res.string.action_remove),
+            onConfirm = {
+                confirmingRemove = false
+                onRemove()
+            },
+            onDismiss = { confirmingRemove = false }
+        )
+    }
+    if (confirmingReport) {
+        ConfirmDialog(
+            title = stringResource(Res.string.entry_report_title),
+            text = stringResource(Res.string.entry_report_body),
+            confirm = stringResource(Res.string.entry_report),
+            onConfirm = {
+                confirmingReport = false
+                onReport()
+            },
+            onDismiss = { confirmingReport = false }
+        )
     }
 }
 
