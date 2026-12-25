@@ -1,21 +1,17 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
+# Copyright (c) 2026 Rachana R. All rights reserved.
 #
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# This file is part of Kimchii.
+#
+# What R8 must leave alone when it shrinks the release build.
+#
+# R8 deletes code it thinks nothing calls and shortens the names of what is left. That goes
+# wrong for code that is only reached by name at run time. The libraries this app uses
+# (Compose, Room, Ktor, kotlinx.serialization, Supabase) each bring their own rules for that,
+# so nothing of theirs needs listing here. Add a rule below only if the release build crashes
+# with a "class not found" or "no such method" error that the debug build does not have.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
-
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Keep line numbers, so that a crash report from a real phone points at a line of code.
+# File names are replaced by the word "SourceFile"; the Play Console turns the report back
+# into real names using the mapping file that is uploaded with every release.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile

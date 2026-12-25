@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (c) 2026 Rachana R. All rights reserved.
+
+  This file is part of Kimchii.
+
+  The front layer of the app icon: the K from the title font (Bricolage Grotesque, extra bold)
+  and a dot. The canvas is 108 x 108, but a launcher may crop it to any shape that fits the
+  66-wide circle in the middle, so everything here stays inside that circle.
+
+  The same drawing doubles as the one-colour "themed icon" on Android 13 and later. There the
+  system ignores these colours and paints the shapes in the user's wallpaper colour.
+
+  tools/make_icons.swift draws this same design into the fixed-size images (older Android, iOS,
+  the Play Store). If the design changes here, change it there too.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- The letter is traced in font units (660 tall), then shrunk to 40 tall and moved into place. -->
+    <group
+        android:scaleX="0.06061"
+        android:scaleY="0.06061"
+        android:translateX="29.5"
+        android:translateY="34">
+        <path
+            android:fillColor="#D4537E"
+            android:pathData="M0,660L0,0L161,0L161,289Q210,267 252,234Q294,201 326.5,162Q359,123 380.5,81.5Q402,40 412,0L598,0Q586,46 559,93.5Q532,141 494,184.5Q456,228 412.5,262Q369,296 324,316L324,331Q370,331 405.5,341Q441,351 468.5,372Q496,393 516.5,424.5Q537,456 552,500L609,660L426,660L389,529Q377,485 357,459.5Q337,434 304,422.5Q271,411 219,411L161,411L161,660Z" />
+    </group>
+
+    <!-- The dot: a circle of radius 4.5, sitting on the letter's baseline. -->
+    <path
+        android:fillColor="#C0DD97"
+        android:pathData="M69.5,69.5a4.5,4.5 0,1 0,9 0a4.5,4.5 0,1 0,-9 0z" />
+</vector>

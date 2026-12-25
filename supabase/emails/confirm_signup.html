@@ -1,0 +1,12 @@
+<!--
+  Kimchii: the "Confirm sign up" email.
+  Paste into Supabase: Authentication -> Emails -> Templates -> Confirm sign up.
+  Subject:  {{ .Token }} is your Kimchii code
+  {{ .Token }} is the code the user types into the app. There is deliberately no link.
+-->
+<div style="font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #26215C; max-width: 28rem;">
+  <h2 style="margin: 0 0 12px;">Confirm your email</h2>
+  <p>Enter this code in Kimchii to finish creating your account:</p>
+  <p style="font-size: 30px; font-weight: 700; letter-spacing: 6px; margin: 20px 0;">{{ .Token }}</p>
+  <p style="color: #534AB7;">The code only works for a short time. If you did not create a Kimchii account, you can ignore this email.</p>
+</div>

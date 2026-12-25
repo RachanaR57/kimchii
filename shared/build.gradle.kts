@@ -34,7 +34,7 @@ kotlin {
     }
 
     android {
-        namespace = "org.app.project.shared"
+        namespace = "com.app.kimchii.shared"
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
 

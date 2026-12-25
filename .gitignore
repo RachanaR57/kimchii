@@ -17,3 +17,8 @@ captures
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
+
+# The Play Store upload key and its passwords. These must never be committed.
+keystore.properties
+*.jks
+*.keystore

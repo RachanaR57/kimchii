@@ -34,6 +34,8 @@
     <string name="error_sign_in_again">Sign in again</string>
     <string name="error_unsynced_before_leaving">Some memories here haven't synced yet. Try again when you're online.</string>
     <string name="error_nickname_missing">Choose a nickname</string>
+    <string name="error_code_invalid">That code is wrong or has expired. Check it, or ask for a new one.</string>
+    <string name="error_too_many_emails">Too many emails have been sent. Wait a few minutes and try again.</string>
 
     <!-- ===== Signing in ===== -->
     <string name="auth_tagline_sign_in">Welcome back</string>
@@ -44,7 +46,25 @@
     <string name="auth_create_account">Create account</string>
     <string name="auth_switch_to_sign_in">Already have an account? Sign in</string>
     <string name="auth_switch_to_sign_up">New here? Create an account</string>
-    <string name="auth_confirm_email">Check your email to confirm your account, then sign in.</string>
+    <string name="auth_password_hint">At least %1$d characters</string>
+    <string name="auth_forgot_password">Forgot your password?</string>
+    <string name="auth_back_to_sign_in">Back to sign in</string>
+
+    <!-- Confirming an email address, and resetting a password, with an emailed code -->
+    <string name="auth_tagline_confirm">Check your email</string>
+    <string name="auth_tagline_forgot">Reset your password</string>
+    <string name="auth_tagline_new_password">Choose a new password</string>
+    <string name="auth_code">Code from the email</string>
+    <string name="auth_confirm_body">We sent a code to %1$s. Enter it here to finish creating your account.</string>
+    <string name="auth_confirm_button">Confirm email</string>
+    <string name="auth_confirm_hint">Nothing arrived? Check your spam folder. If you already have an account with this email, sign in instead.</string>
+    <string name="auth_resend_code">Send a new code</string>
+    <string name="auth_code_sent">A new code is on its way.</string>
+    <string name="auth_forgot_body">Enter the email you signed up with and we will send you a code.</string>
+    <string name="auth_send_code">Send me a code</string>
+    <string name="auth_reset_body">If %1$s has an account, a code is on its way. Enter it here with your new password.</string>
+    <string name="auth_new_password">New password</string>
+    <string name="auth_save_password">Save new password</string>
 
     <!-- ===== Profile ===== -->
     <string name="profile_title">Profile</string>
@@ -53,6 +73,15 @@
     <string name="profile_save_nickname">Save nickname</string>
     <string name="profile_log_out">Log out</string>
     <string name="profile_log_out_anyway">Log out anyway</string>
+    <string name="legal_privacy_policy">Privacy policy</string>
+    <string name="legal_credits">Credits</string>
+    <string name="credits_places">Country and city suggestions use place names from GeoNames (geonames.org), licensed under Creative Commons Attribution 4.0 (CC BY 4.0). The lists were shortened to fit in the app.</string>
+    <string name="credits_fonts">The fonts are Bricolage Grotesque and Figtree, used under the SIL Open Font License.</string>
+    <string name="credits_open_geonames">Open geonames.org</string>
+    <string name="profile_delete_account">Delete my account</string>
+    <string name="profile_delete_title">Delete your account?</string>
+    <string name="profile_delete_body">Your account is deleted for good, along with any group that only you are in. In groups you share, the memories you added stay but no longer show your name. This cannot be undone.</string>
+    <string name="profile_delete_confirm">Delete account</string>
     <string name="profile_stay_logged_in">Stay logged in</string>
     <plurals name="profile_unsynced_warning">
         <item quantity="one">%1$d change hasn't synced yet. Logging out now deletes it for good.</item>
