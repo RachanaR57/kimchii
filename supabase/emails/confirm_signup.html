@@ -3,10 +3,39 @@
   Paste into Supabase: Authentication -> Emails -> Templates -> Confirm sign up.
   Subject:  {{ .Token }} is your Kimchii code
   {{ .Token }} is the code the user types into the app. There is deliberately no link.
+
+  Written the way email programs need it: tables for layout and every style on the
+  element itself, because many of them throw away style sheets. No pictures and no
+  web fonts, so it looks the same whether or not the reader's program loads them.
+  Colours are the app's: ink 26215C, paper F1EFE8, rose D4537E, lime C0DD97.
 -->
-<div style="font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #26215C; max-width: 28rem;">
-  <h2 style="margin: 0 0 12px;">Confirm your email</h2>
-  <p>Enter this code in Kimchii to finish creating your account:</p>
-  <p style="font-size: 30px; font-weight: 700; letter-spacing: 6px; margin: 20px 0;">{{ .Token }}</p>
-  <p style="color: #534AB7;">The code only works for a short time. If you did not create a Kimchii account, you can ignore this email.</p>
-</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #F1EFE8; margin: 0; padding: 0;">
+  <tr>
+    <td align="center" style="padding: 32px 16px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 480px;">
+        <tr>
+          <td style="background-color: #26215C; border-radius: 4px 4px 0 0; padding: 18px 28px; font-family: 'Bricolage Grotesque', 'Trebuchet MS', 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 24px; line-height: 28px; font-weight: 800; color: #FFFFFF;">
+            <span style="color: #D4537E;">K</span>imchii<span style="color: #C0DD97;">.</span>
+          </td>
+        </tr>
+        <tr>
+          <td style="background-color: #FFFFFF; border: 2px solid #26215C; border-top: 0; border-bottom: 6px solid #26215C; border-radius: 0 0 4px 4px; padding: 28px; font-family: Figtree, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #26215C;">
+            <p style="margin: 0 0 8px; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #993556;">Confirm your email</p>
+            <h1 style="margin: 0 0 12px; font-family: 'Bricolage Grotesque', 'Trebuchet MS', 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 26px; line-height: 32px; font-weight: 800; color: #26215C;">Almost there</h1>
+            <p style="margin: 0 0 20px; font-size: 16px; line-height: 24px;">Enter this code in Kimchii to finish creating your account.</p>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td style="background-color: #C0DD97; border: 2px solid #26215C; border-radius: 4px; padding: 14px 16px 14px 24px; font-family: 'Bricolage Grotesque', 'Trebuchet MS', 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 32px; line-height: 36px; font-weight: 800; letter-spacing: 8px; color: #26215C;">{{ .Token }}</td>
+              </tr>
+            </table>
+            <p style="margin: 20px 0 0; font-size: 14px; line-height: 21px;">The code only works for a short time.</p>
+            <p style="margin: 20px 0 0; padding-top: 16px; border-top: 1px solid #D3D1C7; font-size: 14px; line-height: 21px; color: #534AB7;">If you did not create a Kimchii account, you can ignore this email.</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 16px 4px 0; font-family: Figtree, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; line-height: 18px; color: #534AB7;">Sent by Kimchii. Reply to this email if you need help.</td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
