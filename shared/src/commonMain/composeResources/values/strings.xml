@@ -59,10 +59,11 @@
     <string name="auth_confirm_button">Confirm email</string>
     <string name="auth_confirm_hint">Nothing arrived? Check your spam folder. If you already have an account with this email, sign in instead.</string>
     <string name="auth_resend_code">Send a new code</string>
-    <string name="auth_code_sent">A new code is on its way.</string>
+    <string name="auth_code_sent">A new code is on its way. If you can't see it, check your spam folder.</string>
     <string name="auth_forgot_body">Enter the email you signed up with and we will send you a code.</string>
     <string name="auth_send_code">Send me a code</string>
     <string name="auth_reset_body">If %1$s has an account, a code is on its way. Enter it here with your new password.</string>
+    <string name="auth_reset_hint">Nothing arrived? Check your spam folder, and that this is the email you signed up with.</string>
     <string name="auth_new_password">New password</string>
     <string name="auth_save_password">Save new password</string>
 

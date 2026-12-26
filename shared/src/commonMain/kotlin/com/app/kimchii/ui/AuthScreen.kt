@@ -66,6 +66,7 @@ import kimchii.shared.generated.resources.auth_password
 import kimchii.shared.generated.resources.auth_password_hint
 import kimchii.shared.generated.resources.auth_resend_code
 import kimchii.shared.generated.resources.auth_reset_body
+import kimchii.shared.generated.resources.auth_reset_hint
 import kimchii.shared.generated.resources.auth_save_password
 import kimchii.shared.generated.resources.auth_send_code
 import kimchii.shared.generated.resources.auth_sign_in
@@ -327,6 +328,8 @@ private fun ColumnScope.NewPasswordStep(
     )
 
     Spacer(Modifier.height(Dimens.SpaceLg))
+    Hint(stringResource(Res.string.auth_reset_hint))
+    Spacer(Modifier.height(Dimens.SpaceSm))
     TextLink(
         stringResource(Res.string.auth_resend_code),
         onClick = { viewModel.resendCode(form.email) },
